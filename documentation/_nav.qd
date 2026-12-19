@@ -21,6 +21,12 @@
 - [Floor Plans as Building Models](./docs/design/floor-plans.qd)
 - [Wireless People Flow](./docs/design/wireless-flow.qd)
 
+###! Decisions
+- [0001 Two Code Repositories](./docs/architecture/decisions/0001-two-code-repositories.qd)
+- [0002 One Stack Version](./docs/architecture/decisions/0002-one-stack-version.qd)
+- [0003 No API Version Prefix](./docs/architecture/decisions/0003-no-api-version-prefix.qd)
+- [0004 Private Technical Docs](./docs/architecture/decisions/0004-private-technical-docs.qd)
+
 ###! Microservices Architecture
 - [Identity & Tenancy](./docs/architecture/auth-architecture.qd)
 - [Digital Twin](./docs/architecture/twin-architecture.qd)

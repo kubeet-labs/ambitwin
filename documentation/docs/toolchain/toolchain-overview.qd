@@ -14,6 +14,9 @@
     | Image | A packed, runnable copy of one service | `ghcr.io/nickghignatti/ambitwin-telemetry:latest` |
     | Registry | Where images are stored and pulled from | GitHub Container Registry, `ghcr.io` |
     | Cluster | Machines that run the images, managed by Kubernetes | Local `k3d` cluster `ambitwin` |
+    | Public contract | A shape both the frontend and the backend read; the backend owns it | `telemetry-envelope.json` |
+    | Internal contract | A shape only backend services and devices read; it never leaves the backend repository | `standard-claims.json` |
+    | Stack release | One version naming a set of backend images known to work together | `0.4.0` tags every service image `:0.4.0` |
 
 The path a change takes, from the editor to a running cluster, and the tool that owns each step. Each tool has one job; this page shows how they connect. The three build tools share one page: [Build System](build-system.qd).
 

@@ -1,0 +1,22 @@
+.docname {ADR 0003: No API Version Prefix}
+.include {docs}
+
+**Accepted, 2026-12-19.**
+
+The frontend and the backend ship at different times. A browser can also keep an old copy of the app and call a new backend. Routes still carry no `/v1`: the one client is ours, so every public shape changes in three steps instead.
+
+---
+
+## The decision
+
+| Step | Backend | Frontend |
+|---|---|---|
+| 1. Add | Serves the old and the new shape | Reads the old |
+| 2. Move | Unchanged | Reads the new |
+| 3. Remove | Drops the old, once no released frontend reads it | Unchanged |
+
+Example: rename `floor_count` to `floors`. Step 1 sends both fields. Step 2 makes the frontend read `floors`. Step 3 stops sending `floor_count`.
+
+## When to revisit
+
+The first client outside the team (a customer integration, a mobile app built by others). That client cannot be moved in step 2, so it needs a versioned API.
