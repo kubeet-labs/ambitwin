@@ -33,7 +33,7 @@ From a clean machine to a signed-in user with a first domain. How each tool work
 ## Install
 
 ```bash
-git clone https://github.com/NickGhignatti/ambitwin.git
+git clone https://github.com/kubeet-labs/ambitwin-backend.git
 cd ambitwin
 just setup install
 ```

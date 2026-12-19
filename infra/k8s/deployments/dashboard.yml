@@ -113,7 +113,7 @@ spec:
               ephemeral-storage: "50Mi"
       containers:
         - name: dashboard
-          image: ghcr.io/nickghignatti/ambitwin-dashboard:latest
+          image: ghcr.io/kubeet-labs/ambitwin-dashboard:latest
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false

@@ -24,9 +24,9 @@ contributors — and so that contributing does not make anyone a co-owner.
 How to set up the repository, branch, run the checks, and what we expect of a
 change is documented in the Developer Guide:
 
-- [Toolchain Overview](https://nickghignatti.github.io/ambitwin/dev/Developer-Guide/toolchain-overview/) (rules for every change, branch to merge)
-- [Architecture Overview](https://nickghignatti.github.io/ambitwin/dev/Developer-Guide/overview/) (rules of the structure)
-- [Commits & Release Please](https://nickghignatti.github.io/ambitwin/dev/Developer-Guide/release-please/)
+- [Toolchain Overview](https://kubeet-labs.github.io/ambitwin-backend/dev/Developer-Guide/toolchain-overview/) (rules for every change, branch to merge)
+- [Architecture Overview](https://kubeet-labs.github.io/ambitwin-backend/dev/Developer-Guide/overview/) (rules of the structure)
+- [Commits & Release Please](https://kubeet-labs.github.io/ambitwin-backend/dev/Developer-Guide/release-please/)
 
 (Source: `documentation/docs/toolchain/` and `documentation/docs/architecture/`.)
 

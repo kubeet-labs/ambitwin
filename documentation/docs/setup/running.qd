@@ -99,7 +99,7 @@ First creation: [Setting Up the Environment](setting-up.qd). Everything else: [K
         participant Dk as docker
         participant K3 as k3d
         participant K as kubectl
-        D->>Dk: docker build, tag ghcr.io/nickghignatti/ambitwin-twin:latest
+        D->>Dk: docker build, tag ghcr.io/kubeet-labs/ambitwin-twin:latest
         D->>K3: just k8s load
         K3-->>K3: images copied into the cluster nodes
         D->>K: just k8s restart digital-twin
@@ -109,7 +109,7 @@ First creation: [Setting Up the Environment](setting-up.qd). Everything else: [K
 
 | Step | Command |
 |---|---|
-| 1 | `docker build -t ghcr.io/nickghignatti/ambitwin-twin:latest -f backend/digital-twin/Dockerfile .` |
+| 1 | `docker build -t ghcr.io/kubeet-labs/ambitwin-twin:latest -f backend/digital-twin/Dockerfile .` |
 | 2 | `just k8s load`: imports all twelve images, so each must exist locally |
 | 4 | `just k8s restart digital-twin` |
 | 6 | `just k8s rollout digital-twin` |

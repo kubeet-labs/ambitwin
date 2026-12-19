@@ -20,7 +20,7 @@ The primary goal of Ambitwin is to bridge the gap between physical spaces and di
 
 Whether you are a user learning how to navigate the dashboard, or a developer looking to spin up the local environment, generate VAPID keys, or cut a release, please visit our GitHub Pages website:
 
-👉 **[Ambitwin Official Documentation](https://nickghignatti.github.io/ambitwin/)**
+👉 **[Ambitwin Official Documentation](https://kubeet-labs.github.io/ambitwin-backend/)**
 
 ---
 

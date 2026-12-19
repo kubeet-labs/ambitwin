@@ -11,7 +11,7 @@
     | Project | One package `moon` knows about | `backend/telemetry` |
     | Affected | A project or task whose input files changed | Editing `src/main.rs` affects `telemetry:test` |
     | Cache hit | A task whose inputs did not change, so its old result is replayed | 8 ms instead of 6 s |
-    | Image | A packed, runnable copy of one service | `ghcr.io/nickghignatti/ambitwin-telemetry:latest` |
+    | Image | A packed, runnable copy of one service | `ghcr.io/kubeet-labs/ambitwin-telemetry:latest` |
     | Registry | Where images are stored and pulled from | GitHub Container Registry, `ghcr.io` |
     | Cluster | Machines that run the images, managed by Kubernetes | Local `k3d` cluster `ambitwin` |
     | Public contract | A shape both the frontend and the backend read; the backend owns it | `telemetry-envelope.json` |

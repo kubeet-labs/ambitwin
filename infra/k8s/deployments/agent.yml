@@ -66,7 +66,7 @@ spec:
               ephemeral-storage: "50Mi"
       containers:
         - name: agent
-          image: ghcr.io/nickghignatti/ambitwin-agent:latest
+          image: ghcr.io/kubeet-labs/ambitwin-agent:latest
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false

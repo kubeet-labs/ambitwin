@@ -9,7 +9,7 @@ Source-available, **not** open source (`LICENSE`, `.github/CONTRIBUTING.md`). Si
 external PRs.
 
 Docs are the source of truth for architecture: `documentation/**.qd` (Quarkdown,
-`just docs build`, published at https://nickghignatti.github.io/ambitwin/).
+`just docs build`, published at https://kubeet-labs.github.io/ambitwin-backend/).
 One guide, developer-facing, served at the site root. Read the matching `.qd` page
 before any non-trivial change; update it in the same change.
 

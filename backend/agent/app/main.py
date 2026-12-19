@@ -62,10 +62,10 @@ app = FastAPI(
     description=API_DESCRIPTION,
     version=API_VERSION,
     openapi_tags=OPENAPI_TAGS,
-    contact={"name": "Ambitwin", "url": "https://github.com/NickGhignatti/ambitwin"},
+    contact={"name": "Ambitwin", "url": "https://github.com/kubeet-labs/ambitwin-backend"},
     license_info={
         "name": "Proprietary",
-        "url": "https://github.com/NickGhignatti/ambitwin/blob/master/LICENSE",
+        "url": "https://github.com/kubeet-labs/ambitwin-backend/blob/master/LICENSE",
     },
     lifespan=lifespan,
 )

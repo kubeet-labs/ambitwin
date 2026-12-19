@@ -73,40 +73,40 @@ setup: create gateway-api istio-install
 
 [doc("Build all Docker images locally, tagged for GHCR.")]
 build:
-    docker build -t ghcr.io/nickghignatti/ambitwin-frontend:latest ./frontend
-    docker build -t ghcr.io/nickghignatti/ambitwin-chat:latest -f backend/chat/Dockerfile .
-    docker build -t ghcr.io/nickghignatti/ambitwin-twin:latest -f backend/digital-twin/Dockerfile .
-    docker build -t ghcr.io/nickghignatti/ambitwin-notification:latest -f backend/notification/Dockerfile .
-    docker build -t ghcr.io/nickghignatti/ambitwin-telemetry:latest -f backend/telemetry/Dockerfile .
-    docker build -t ghcr.io/nickghignatti/ambitwin-socket:latest -f backend/socket/Dockerfile .
-    docker build -t ghcr.io/nickghignatti/ambitwin-agent:latest -f backend/agent/Dockerfile .
-    docker build -t ghcr.io/nickghignatti/ambitwin-dashboard:latest -f backend/dashboard/Dockerfile .
-    docker build -t ghcr.io/nickghignatti/ambitwin-claims-gateway:latest -f backend/claims-gateway/Dockerfile .
-    docker build -t ghcr.io/nickghignatti/ambitwin-provisioner:latest -f backend/provisioner/Dockerfile .
-    docker build -t ghcr.io/nickghignatti/ambitwin-registry:latest -f backend/registry/Dockerfile .
-    docker build -t ghcr.io/nickghignatti/ambitwin-tenancy:latest -f backend/tenancy/Dockerfile .
+    docker build -t ghcr.io/kubeet-labs/ambitwin-frontend:latest ./frontend
+    docker build -t ghcr.io/kubeet-labs/ambitwin-chat:latest -f backend/chat/Dockerfile .
+    docker build -t ghcr.io/kubeet-labs/ambitwin-twin:latest -f backend/digital-twin/Dockerfile .
+    docker build -t ghcr.io/kubeet-labs/ambitwin-notification:latest -f backend/notification/Dockerfile .
+    docker build -t ghcr.io/kubeet-labs/ambitwin-telemetry:latest -f backend/telemetry/Dockerfile .
+    docker build -t ghcr.io/kubeet-labs/ambitwin-socket:latest -f backend/socket/Dockerfile .
+    docker build -t ghcr.io/kubeet-labs/ambitwin-agent:latest -f backend/agent/Dockerfile .
+    docker build -t ghcr.io/kubeet-labs/ambitwin-dashboard:latest -f backend/dashboard/Dockerfile .
+    docker build -t ghcr.io/kubeet-labs/ambitwin-claims-gateway:latest -f backend/claims-gateway/Dockerfile .
+    docker build -t ghcr.io/kubeet-labs/ambitwin-provisioner:latest -f backend/provisioner/Dockerfile .
+    docker build -t ghcr.io/kubeet-labs/ambitwin-registry:latest -f backend/registry/Dockerfile .
+    docker build -t ghcr.io/kubeet-labs/ambitwin-tenancy:latest -f backend/tenancy/Dockerfile .
 
 [doc("Push all built images to GHCR (requires: docker login ghcr.io first).")]
 push:
-    docker push ghcr.io/nickghignatti/ambitwin-frontend:latest
-    docker push ghcr.io/nickghignatti/ambitwin-chat:latest
-    docker push ghcr.io/nickghignatti/ambitwin-twin:latest
-    docker push ghcr.io/nickghignatti/ambitwin-notification:latest
-    docker push ghcr.io/nickghignatti/ambitwin-telemetry:latest
-    docker push ghcr.io/nickghignatti/ambitwin-socket:latest
-    docker push ghcr.io/nickghignatti/ambitwin-agent:latest
-    docker push ghcr.io/nickghignatti/ambitwin-dashboard:latest
-    docker push ghcr.io/nickghignatti/ambitwin-claims-gateway:latest
-    docker push ghcr.io/nickghignatti/ambitwin-provisioner:latest
-    docker push ghcr.io/nickghignatti/ambitwin-registry:latest
-    docker push ghcr.io/nickghignatti/ambitwin-tenancy:latest
+    docker push ghcr.io/kubeet-labs/ambitwin-frontend:latest
+    docker push ghcr.io/kubeet-labs/ambitwin-chat:latest
+    docker push ghcr.io/kubeet-labs/ambitwin-twin:latest
+    docker push ghcr.io/kubeet-labs/ambitwin-notification:latest
+    docker push ghcr.io/kubeet-labs/ambitwin-telemetry:latest
+    docker push ghcr.io/kubeet-labs/ambitwin-socket:latest
+    docker push ghcr.io/kubeet-labs/ambitwin-agent:latest
+    docker push ghcr.io/kubeet-labs/ambitwin-dashboard:latest
+    docker push ghcr.io/kubeet-labs/ambitwin-claims-gateway:latest
+    docker push ghcr.io/kubeet-labs/ambitwin-provisioner:latest
+    docker push ghcr.io/kubeet-labs/ambitwin-registry:latest
+    docker push ghcr.io/kubeet-labs/ambitwin-tenancy:latest
 
 [doc("Build and push in one step (for VPS production deployments).")]
 build-push: build push
 
 [doc("Load locally built images directly into k3d (local dev — skips GHCR).")]
 load cluster="ambitwin":
-    k3d image import ghcr.io/nickghignatti/ambitwin-frontend:latest ghcr.io/nickghignatti/ambitwin-chat:latest ghcr.io/nickghignatti/ambitwin-twin:latest ghcr.io/nickghignatti/ambitwin-notification:latest ghcr.io/nickghignatti/ambitwin-telemetry:latest ghcr.io/nickghignatti/ambitwin-socket:latest ghcr.io/nickghignatti/ambitwin-agent:latest ghcr.io/nickghignatti/ambitwin-dashboard:latest ghcr.io/nickghignatti/ambitwin-claims-gateway:latest ghcr.io/nickghignatti/ambitwin-provisioner:latest ghcr.io/nickghignatti/ambitwin-registry:latest ghcr.io/nickghignatti/ambitwin-tenancy:latest -c {{cluster}}
+    k3d image import ghcr.io/kubeet-labs/ambitwin-frontend:latest ghcr.io/kubeet-labs/ambitwin-chat:latest ghcr.io/kubeet-labs/ambitwin-twin:latest ghcr.io/kubeet-labs/ambitwin-notification:latest ghcr.io/kubeet-labs/ambitwin-telemetry:latest ghcr.io/kubeet-labs/ambitwin-socket:latest ghcr.io/kubeet-labs/ambitwin-agent:latest ghcr.io/kubeet-labs/ambitwin-dashboard:latest ghcr.io/kubeet-labs/ambitwin-claims-gateway:latest ghcr.io/kubeet-labs/ambitwin-provisioner:latest ghcr.io/kubeet-labs/ambitwin-registry:latest ghcr.io/kubeet-labs/ambitwin-tenancy:latest -c {{cluster}}
 
 [doc("Show all pods, deployments, services and StatefulSets in the namespace.")]
 status:

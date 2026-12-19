@@ -48,7 +48,7 @@ Not in the cluster: Keycloak, the Langfuse stack, the simulators, `ap-collector`
 |---|---|---|
 | `replicas` | 1 | Every service runs one copy |
 | `initContainers` | `wait-for-db`: `until nc -z telemetry-db 5432` | The service crashes if its database is not up yet |
-| `image` | `ghcr.io/nickghignatti/ambitwin-telemetry:latest`, `IfNotPresent` | Uses an image imported by `just k8s load` without asking GHCR |
+| `image` | `ghcr.io/kubeet-labs/ambitwin-telemetry:latest`, `IfNotPresent` | Uses an image imported by `just k8s load` without asking GHCR |
 | `securityContext` | `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true` | Nothing in the container can be changed; `/tmp` is an `emptyDir` |
 | `envFrom` | `telemetry-secret`, `common-config` | Private values, then shared ones |
 | probes | `httpGet /health` on 3000: ready after 10 s, alive every 20 s | No command inside the image: distroless has no shell |
@@ -211,7 +211,7 @@ The three exact telemetry paths are written **twice**, by hand. `backend/accepta
 
 | Recipe | Does |
 |---|---|
-| `just k8s build` | Builds 12 images tagged `ghcr.io/nickghignatti/ambitwin-*:latest` |
+| `just k8s build` | Builds 12 images tagged `ghcr.io/kubeet-labs/ambitwin-*:latest` |
 | `just k8s load` | Imports them into k3d, no registry |
 | `just k8s push`, `build-push` | Pushes them to GHCR |
 | `just k8s status` | `kubectl get all -n ambitwin` |

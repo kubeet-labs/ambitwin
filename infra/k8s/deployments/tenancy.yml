@@ -42,7 +42,7 @@ spec:
               ephemeral-storage: "50Mi"
       containers:
         - name: tenancy
-          image: ghcr.io/nickghignatti/ambitwin-tenancy:latest
+          image: ghcr.io/kubeet-labs/ambitwin-tenancy:latest
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false

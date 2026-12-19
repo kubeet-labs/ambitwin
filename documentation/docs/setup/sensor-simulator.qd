@@ -227,7 +227,7 @@ Alone, against a stack on the host:
 docker run -p 3001:3000 --add-host host.docker.internal:host-gateway \
   -e TELEMETRY_INGEST_URL=http://host.docker.internal/telemetry/ingest \
   -e TELEMETRY_INGEST_SECRET=<secret> \
-  ghcr.io/nickghignatti/ambitwin-simulator:latest
+  ghcr.io/kubeet-labs/ambitwin-simulator:latest
 ```
 
 - Inside a container, `localhost` is the container itself, so the URL must name the host.
