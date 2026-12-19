@@ -37,7 +37,14 @@
     "backend/agent": {
       "release-type": "python",
       "component": "agent",
-      "skip-github-release": true
+      "skip-github-release": true,
+      "extra-files": [
+        {
+          "type": "toml",
+          "path": "uv.lock",
+          "jsonpath": "$.package[?(@.name.value=='agent')].version"
+        }
+      ]
     },
     "backend/claims-gateway": {
       "release-type": "go",

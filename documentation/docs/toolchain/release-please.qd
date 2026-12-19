@@ -37,7 +37,7 @@ Related pages: [GitHub Actions CI](ci.qd), commit scopes in [Naming](toolchain-o
 | `.` | `simple` | none, only `CHANGELOG.md` and the manifest | Yes: `v0.3.1-alpha` |
 | `frontend` | `node` | `package.json`, `package-lock.json` | No |
 | `backend/chat`, `notification`, `telemetry`, `socket`, `digital-twin`, `dashboard` | `rust` | `Cargo.toml`, `Cargo.lock` | No |
-| `backend/agent` | `python` | `pyproject.toml` | No |
+| `backend/agent` | `python` | `pyproject.toml`, and `uv.lock` through `extra-files`: the `python` type skips it, and CI's `uv sync --locked` rejects a stale lock | No |
 | `backend/claims-gateway`, `provisioner`, `registry`, `tenancy`, `backend/libs/*` | `go` | none: Go modules carry no version; only the changelog | No |
 
 - Every component except `.` has `skip-github-release: true`. Only the root makes a Git tag and a GitHub release.
