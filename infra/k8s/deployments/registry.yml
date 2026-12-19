@@ -41,7 +41,7 @@ spec:
               ephemeral-storage: "50Mi"
       containers:
         - name: registry
-          image: ghcr.io/nickghignatti/ambitwin-registry:latest
+          image: ghcr.io/kubeet-labs/ambitwin-registry:latest
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false

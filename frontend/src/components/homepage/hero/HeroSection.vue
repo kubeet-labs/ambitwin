@@ -8,7 +8,7 @@ import BaseIcon from '@/components/commons/base/BaseIcon.vue'
 import LiveIndicator from '@/components/commons/base/LiveIndicator.vue'
 import blueprint from '@/assets/background.png'
 
-const DOCS_URL = 'https://nickghignatti.github.io/ambitwin/'
+const DOCS_URL = 'https://kubeet-labs.github.io/ambitwin-backend/'
 
 const HIGHLIGHTS = [
   { icon: 'thermometer', key: 'model.rooms.temperature' },

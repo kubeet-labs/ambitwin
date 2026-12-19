@@ -64,7 +64,7 @@ spec:
               ephemeral-storage: "50Mi"
       containers:
         - name: provisioner
-          image: ghcr.io/nickghignatti/ambitwin-provisioner:latest
+          image: ghcr.io/kubeet-labs/ambitwin-provisioner:latest
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false

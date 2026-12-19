@@ -44,7 +44,7 @@ spec:
               ephemeral-storage: "50Mi"
       containers:
         - name: telemetry
-          image: ghcr.io/nickghignatti/ambitwin-telemetry:latest
+          image: ghcr.io/kubeet-labs/ambitwin-telemetry:latest
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false

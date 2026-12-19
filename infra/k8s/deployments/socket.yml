@@ -46,7 +46,7 @@ spec:
               ephemeral-storage: "50Mi"
       containers:
         - name: socket
-          image: ghcr.io/nickghignatti/ambitwin-socket:latest
+          image: ghcr.io/kubeet-labs/ambitwin-socket:latest
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false

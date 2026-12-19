@@ -41,7 +41,7 @@ spec:
               ephemeral-storage: "50Mi"
       containers:
         - name: claims-gateway
-          image: ghcr.io/nickghignatti/ambitwin-claims-gateway:latest
+          image: ghcr.io/kubeet-labs/ambitwin-claims-gateway:latest
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false

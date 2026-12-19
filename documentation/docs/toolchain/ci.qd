@@ -13,7 +13,7 @@
     | Path filter | A rule that says "this area changed" when a file under a path changed | `backend/telemetry/**` |
     | Matrix | One job run once per item of a list | One Docker build per changed image |
     | Artifact | A file a job uploads so a later job can download it | the `telemetry` coverage report |
-    | GHCR | GitHub's container registry, where images are stored | `ghcr.io/nickghignatti/ambitwin-telemetry` |
+    | GHCR | GitHub's container registry, where images are stored | `ghcr.io/kubeet-labs/ambitwin-telemetry` |
     | Ruleset | GitHub settings that say what a merge into `master` needs | "CI Passed" must be green |
 
 Ambitwin's CI runs on GitHub Actions. It checks every pull request into `master`, then publishes images, coverage and the docs site after the merge. Every workflow reads one file to know the services: `.github/services.json`.

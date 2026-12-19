@@ -76,7 +76,7 @@ spec:
               ephemeral-storage: "50Mi"
       containers:
         - name: chat
-          image: ghcr.io/nickghignatti/ambitwin-chat:latest
+          image: ghcr.io/kubeet-labs/ambitwin-chat:latest
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
