@@ -90,6 +90,10 @@
       "release-type": "rust",
       "component": "dashboard",
       "skip-github-release": true
+    },
+    "schemas": {
+      "release-type": "simple",
+      "component": "schemas"
     }
   }
 }
