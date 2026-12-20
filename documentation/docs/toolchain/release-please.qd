@@ -39,9 +39,11 @@ Related pages: [GitHub Actions CI](ci.qd), commit scopes in [Naming](toolchain-o
 | `backend/chat`, `notification`, `telemetry`, `socket`, `digital-twin`, `dashboard` | `rust` | `Cargo.toml`, `Cargo.lock` | No |
 | `backend/agent` | `python` | `pyproject.toml`, and `uv.lock` through `extra-files`: the `python` type skips it, and CI's `uv sync --locked` rejects a stale lock | No |
 | `backend/claims-gateway`, `provisioner`, `registry`, `tenancy`, `backend/libs/*` | `go` | none: Go modules carry no version; only the changelog | No |
+| `schemas` | `simple` | none, only `schemas/CHANGELOG.md` | Yes: `schemas-v0.2.0`, the contract version the frontend pins |
 
-- Every component except `.` has `skip-github-release: true`. Only the root makes a Git tag and a GitHub release.
-- `schemas/*`, the simulators and `backend/acceptance` are not components: their commits only count for the root.
+- Every component except `.` and `schemas` has `skip-github-release: true`. Only those two make a Git tag and a GitHub release.
+- `schemas` gets a tag because the frontend copies the contract fixtures at one. A breaking contract change (`feat!`) bumps its major.
+- The simulators and `backend/acceptance` are not components: their commits only count for the root.
 
 ### Root options
 
@@ -115,7 +117,7 @@ The scope in the title is only text for the changelog. Release Please picks comp
 | 6 | One PR for all components, the `Merge` plugin. Title `chore: release master`. Its diff: `CHANGELOG.md` files, version files, `.github/.release-please-manifest.json` |
 | 7 | Opened with `SEMANTIC_RELEASE_TOKEN`, a personal token: a PR made with the default `GITHUB_TOKEN` starts no workflows, and could never pass the gate |
 | 8 | A normal squash merge, so `cd-registry` also runs on it |
-| 11 | Only for `.`; components have `skip-github-release` |
+| 11 | Only for `.` and `schemas`; other components have `skip-github-release` |
 
 ### What each run decides
 
