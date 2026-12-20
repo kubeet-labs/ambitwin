@@ -1,6 +1,7 @@
 services:
   registry:
     cpus: "3"
+    image: ghcr.io/kubeet-labs/ambitwin-registry:${STACK_VERSION:-dev}
     build:
       context: ../..
       dockerfile: backend/registry/Dockerfile

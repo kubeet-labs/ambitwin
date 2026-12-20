@@ -294,7 +294,9 @@ Every image on GHCR is the production stage of the Dockerfiles above. A PR and `
             CD->>CD: build the service Dockerfile, production stage
             CD->>G: Trivy, then push :latest and :sha
         end
+        Note over CD,G: a v* release tag runs the same steps for every image,<br/>tagged :version and :sha instead of :latest
 
+- A stack release (`v0.4.0`) rebuilds every image at the tag, not only the changed ones, so one version is one commit. `:latest` stays with `master`.
 - Python images build with no cache on a PR, so `apt-get upgrade` really runs.
 - Go and Rust used to ship the CI job's binary in `alpine`. That binary links glibc and Alpine has only musl, so it never started (`exec /app/main: no such file or directory`).
 

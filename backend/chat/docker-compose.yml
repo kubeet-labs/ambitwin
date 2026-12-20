@@ -1,6 +1,7 @@
 services:
   chat:
     cpus: "3"
+    image: ghcr.io/kubeet-labs/ambitwin-chat:${STACK_VERSION:-dev}
     build:
       # Repo-root context: the service needs schemas/claims-schema during build.
       context: ../..

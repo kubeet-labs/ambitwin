@@ -1,6 +1,7 @@
 services:
   digital-twin:
     cpus: "3"
+    image: ghcr.io/kubeet-labs/ambitwin-twin:${STACK_VERSION:-dev}
     build:
       # repo root: the build reads schemas/ and backend/libs/
       context: ../..

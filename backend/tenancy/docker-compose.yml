@@ -1,6 +1,7 @@
 services:
   tenancy:
     cpus: "3"
+    image: ghcr.io/kubeet-labs/ambitwin-tenancy:${STACK_VERSION:-dev}
     build:
       context: ../..
       dockerfile: backend/tenancy/Dockerfile

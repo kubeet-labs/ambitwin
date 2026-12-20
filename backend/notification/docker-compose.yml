@@ -1,6 +1,7 @@
 services:
   notification:
     cpus: "3"
+    image: ghcr.io/kubeet-labs/ambitwin-notification:${STACK_VERSION:-dev}
     build:
       # repo-root context: the build copies crates from schemas/
       context: ../..

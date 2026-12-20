@@ -28,6 +28,10 @@ dev *args: env
 start *args: env
     @mise exec -- python3 scripts/compose/compose-run.py start {{args}}
 
+[doc("Run a stack release from GHCR images, no build: just stack release 0.3.4-alpha. Same flags as dev.")]
+release version *args: env
+    @STACK_VERSION={{version}} mise exec -- python3 scripts/compose/compose-run.py release {{args}}
+
 [doc("Stop all containers and remove orphans (always tears down everything).")]
 down *args:
     @mise exec -- python3 scripts/compose/compose-run.py down {{args}}
