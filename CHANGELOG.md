@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.3-alpha](https://github.com/kubeet-labs/ambitwin-backend/compare/v0.3.2-alpha...v0.3.3-alpha) (2026-12-20)
+
+
+### Features
+
+* **ci:** release schemas as its own versioned component ([#630](https://github.com/kubeet-labs/ambitwin-backend/issues/630)) ([58ce5eb](https://github.com/kubeet-labs/ambitwin-backend/commit/58ce5ebc3255ff454ce56bdbc7e15c2158c4704e))
+
 ## [0.3.2-alpha](https://github.com/kubeet-labs/ambitwin-backend/compare/v0.3.1-alpha...v0.3.2-alpha) (2026-12-19)
 
 
