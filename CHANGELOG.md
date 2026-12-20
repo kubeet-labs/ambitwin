@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.4-alpha](https://github.com/kubeet-labs/ambitwin-backend/compare/v0.3.3-alpha...v0.3.4-alpha) (2026-12-20)
+
+
+### Features
+
+* **ci:** tag every image with the stack version ([#632](https://github.com/kubeet-labs/ambitwin-backend/issues/632)) ([36ccab1](https://github.com/kubeet-labs/ambitwin-backend/commit/36ccab170ba702bf96ff30df624720c65dd77be0))
+
 ## [0.3.3-alpha](https://github.com/kubeet-labs/ambitwin-backend/compare/v0.3.2-alpha...v0.3.3-alpha) (2026-12-20)
 
 
