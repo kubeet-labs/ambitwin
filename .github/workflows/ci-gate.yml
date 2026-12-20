@@ -23,7 +23,6 @@ jobs:
       simulators: ${{ contains(fromJSON(steps.filter.outputs.changes), 'simulators') || contains(fromJSON(steps.filter.outputs.changes), 'sensor-simulator') || contains(fromJSON(steps.filter.outputs.changes), 'aq-simulator') || contains(fromJSON(steps.filter.outputs.changes), 'ap-simulator') }}
       acceptance: ${{ contains(fromJSON(steps.filter.outputs.changes), 'acceptance') }}
       deps: ${{ contains(fromJSON(steps.filter.outputs.changes), 'deps') }}
-      docs: ${{ contains(fromJSON(steps.filter.outputs.changes), 'docs') }}
       go_matrix: ${{ steps.split.outputs.go }}
       rust_matrix: ${{ steps.split.outputs.rust }}
       python_matrix: ${{ steps.split.outputs.python }}
@@ -67,14 +66,6 @@ jobs:
               - 'devices/ap-collector/**'
               - '.github/workflows/ci-acceptance.yml'
               - '!**/*.md'
-            docs:
-              - 'documentation/**'
-              - 'schemas/openapi/**'
-              - 'just/docs.just'
-              - 'scripts/check-docs-links.sh'
-              - 'scripts/docs-meta.py'
-              - '.mise.toml'
-              - '.github/workflows/ci-docs.yml'
             deps:
               - '**/package.json'
               - '**/package-lock.json'
@@ -216,11 +207,6 @@ jobs:
     if: needs.changes.outputs.deps == 'true'
     uses: ./.github/workflows/ci-dependency-review.yml
 
-  docs:
-    needs: changes
-    if: needs.changes.outputs.docs == 'true'
-    uses: ./.github/workflows/ci-docs.yml
-
   ci-passed:
     name: CI Passed
     runs-on: ubuntu-latest
@@ -237,7 +223,6 @@ jobs:
       - simulators
       - acceptance
       - dependency-review
-      - docs
     if: always()
     steps:
       - name: Verify every job succeeded or legitimately skipped
