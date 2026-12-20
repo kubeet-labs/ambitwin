@@ -9,11 +9,6 @@
       "bump-minor-pre-major": true,
       "bump-patch-for-minor-pre-major": true
     },
-    "frontend": {
-      "release-type": "node",
-      "component": "frontend",
-      "skip-github-release": true
-    },
     "backend/chat": {
       "release-type": "rust",
       "component": "chat",

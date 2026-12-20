@@ -37,7 +37,7 @@ with no side menus) — and a new `schemas/openapi/*.yaml` from
 Polyglot monorepo. No root `package.json`, no workspaces — every package installs its own
 deps.
 
-- `.moon/workspace.yml` — every package registered once, except `frontend` (npm only, `.node-version`, so it can move out); moon does task cache + affected detection.
+- `.moon/workspace.yml` — every package registered once; moon does task cache + affected detection.
 - `Justfile` + `just/*.just` — command surface, wraps `mise exec -- moon`.
 - `.github/services.json` — single manifest CI reads for lang, image, dockerfile, service deps.
 - `infra/` — deploy and ops config: `docker/rust/` (build-only image every Rust service `FROM`s; `RUST_VERSION`
@@ -46,7 +46,7 @@ deps.
 
 | Package | Stack | Role |
 |---|---|---|
-| `frontend` | Vue 3 / Vite | SPA: 3D twin, dashboards |
+| `frontend` (`kubeet-labs/ambitwin-frontend`) | Vue 3 / Vite | SPA, own repo; compose runs its released image, pinned in `docker-compose.yml` |
 | `backend/claims-gateway` | Go | Keycloak token exchange, mints internal RS256 JWT, `/verify` for the edge |
 | `backend/tenancy` | Go / Postgres | Domains, memberships; evaluates Cedar |
 | `backend/registry` | Go / Postgres | Org signup + lifecycle (control plane) |
@@ -76,7 +76,7 @@ just stack logs <svc>    # follow one service
 just lint fix            # then: just lint affected
 just test affected       # mirrors per-service CI legs
 just test all
-just test <svc>          # chat telemetry twin notification socket dashboard frontend
+just test <svc>          # chat telemetry twin notification socket dashboard
                          # agent ap-collector claims-gateway provisioner registry tenancy
                          # aq-simulator sensor-simulator (assert the ingest-batch fixture)
                          # ap-simulator (asserts the simulation-start fixture)
@@ -96,7 +96,6 @@ Single test:
 mise exec -- cargo test test_name                                   # Rust
 mise exec -- go test ./internal/service/... -run TestName -v        # Go
 mise exec -- uv run --directory backend/agent pytest tests/unit/test_x.py::test_y   # Python
-cd frontend && mise exec -- npx vitest run src/path/File.spec.ts -t "name"          # Vue
 ```
 
 - **Never ambient `PATH`** — `just` recipes or `mise exec -- <tool>`.
@@ -129,7 +128,7 @@ ungated and both edges **strip** client-supplied `x-gateway-claims` on it.
 **Shared shapes live in `schemas/`, never in `backend/`.** Three layers of defence:
 Rust path deps catch Rust↔Rust drift at compile time; `schemas/fixtures/*.json` catch one
 language's parser disagreeing with the others (asserted by Go `conformance_test.go`, Rust
-`tests/*conformance*.rs`, Python `tests/unit/test_*_conformance.py`, TS `frontend/src/utils/**/*.spec.ts`, against `frontend/contracts/`, a copy taken at a `schemas-v*` tag by `npm run contracts:sync`);
+`tests/*conformance*.rs`, Python `tests/unit/test_*_conformance.py`, TS in `kubeet-labs/ambitwin-frontend` (`src/utils/**/*.spec.ts`, against its `contracts/`, a copy taken at a `schemas-v*` tag by `npm run contracts:sync`);
 `schemas/json/*.schema.json` catch a fixture drifting from the written contract.
 Hand-written serde, no codegen. A shape only one service parses is a type, not a contract —
 leave it in the service.
@@ -183,14 +182,12 @@ Full text: `documentation/docs/architecture/overview.qd` (structure) and `docume
 - **Database-per-service.** Never connect to another service's DB. Use the token, the owning service's API, or a broker event.
 - **Stateless services.** All caller authority travels in the token/header.
 - **One bounded context per service** (`documentation/docs/domain-model/domain-overview.qd`).
-- **Frontend stays lightweight.** No global store (Pinia/Vuex) unless genuinely required — composables and local state.
-- **Test what you change.** `#[cfg(test)]` + `tests/` (Rust), `*_test.go` (Go), `tests/` (Python). `just test all` green before a PR. Frontend unit tests cover pure logic only (`src/utils/**`, colocated `*.spec.ts`); component and view behaviour is covered by `frontend/e2e/` and `backend/acceptance/`, not by vitest.
-- **Tools only through mise/just.**
+- **Test what you change.** `#[cfg(test)]` + `tests/` (Rust), `*_test.go` (Go), `tests/` (Python). `just test all` green before a PR.- **Tools only through mise/just.**
 - **Docs change in the same commit as the code**, not after.
 
 ## Conventions
 
-- **Commits**: Conventional Commits. Scope = service: `feat(twin): …`. Scopes: gateway, tenancy, registry, provisioner, twin, telemetry, dashboard, notification, socket, chat, frontend, agent, ci, docs, k8s. Not CI-enforced — release-please silently treats a malformed message as no-release.
+- **Commits**: Conventional Commits. Scope = service: `feat(twin): …`. Scopes: gateway, tenancy, registry, provisioner, twin, telemetry, dashboard, notification, socket, chat, agent, ci, docs, k8s. Not CI-enforced — release-please silently treats a malformed message as no-release.
 - **Branches**: `<type>/<short-kebab>` — `feat/private-domains`.
 - **Service names carry no `-service` suffix** on any surface: directory, crate, binary, image, hostname, env var, moon project, doc page. Full rules: `documentation/docs/toolchain/toolchain-overview.qd` (Naming section).
 - **Renaming a service renames its compose volume**, which mounts an empty one and orphans the old — migrate the data in the same change (`docker volume ls` shows the orphans). Database names and `system:` identities are deliberately *not* renamed.

@@ -12,13 +12,7 @@
       "addLabels": ["dependencies", "major"]
     },
     {
-      "description": "Per-service grouping: one PR per service for all its non-major updates (npm + docker + lang manifests).",
-      "matchFileNames": ["frontend/**"],
-      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
-      "groupName": "frontend",
-      "addLabels": ["dependencies", "frontend"]
-    },
-    {
+      "description": "Per-service grouping: one PR per service for all its non-major updates (docker + lang manifests).",
       "matchFileNames": ["backend/libs/auth-contracts/**"],
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
       "groupName": "auth-contracts",

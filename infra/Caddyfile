@@ -156,4 +156,8 @@
     handle /langfuse* {
         redir {http.request.scheme}://{http.request.host}:3030 permanent
     }
+
+    handle {
+        reverse_proxy frontend:8080
+    }
 }

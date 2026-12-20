@@ -17,7 +17,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      frontend: ${{ contains(fromJSON(steps.filter.outputs.changes), 'frontend') || contains(fromJSON(steps.filter.outputs.changes), 'frontend_ci_workflow') }}
       k8s: ${{ contains(fromJSON(steps.filter.outputs.changes), 'k8s') }}
       ci: ${{ contains(fromJSON(steps.filter.outputs.changes), 'ci') }}
       infra: ${{ contains(fromJSON(steps.filter.outputs.changes), 'infra') }}
@@ -40,8 +39,6 @@ jobs:
         uses: ./.github/actions/filter-services
         with:
           extra_filters: |
-            frontend_ci_workflow:
-              - '.github/workflows/ci-frontend.yml'
             k8s:
               - 'infra/k8s/**'
               - '.github/workflows/ci-k8s.yml'
@@ -112,11 +109,6 @@ jobs:
 
           echo "matrix={\"include\":$MATRIX}" >> "$GITHUB_OUTPUT"
           if [ "$MATRIX" = "[]" ]; then echo "has_images=false" >> "$GITHUB_OUTPUT"; else echo "has_images=true" >> "$GITHUB_OUTPUT"; fi
-
-  frontend:
-    needs: changes
-    if: needs.changes.outputs.frontend == 'true'
-    uses: ./.github/workflows/ci-frontend.yml
 
   go:
     needs: changes
@@ -235,7 +227,6 @@ jobs:
     timeout-minutes: 10
     needs:
       - changes
-      - frontend
       - go
       - rust
       - python
