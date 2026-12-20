@@ -37,7 +37,7 @@ with no side menus) — and a new `schemas/openapi/*.yaml` from
 Polyglot monorepo. No root `package.json`, no workspaces — every package installs its own
 deps.
 
-- `.moon/workspace.yml` — every package registered once; moon does task cache + affected detection.
+- `.moon/workspace.yml` — every package registered once, except `frontend` (npm only, `.node-version`, so it can move out); moon does task cache + affected detection.
 - `Justfile` + `just/*.just` — command surface, wraps `mise exec -- moon`.
 - `.github/services.json` — single manifest CI reads for lang, image, dockerfile, service deps.
 - `infra/` — deploy and ops config: `docker/rust/` (build-only image every Rust service `FROM`s; `RUST_VERSION`
