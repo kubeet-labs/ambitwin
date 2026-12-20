@@ -1,6 +1,7 @@
 services:
   claims-gateway:
     cpus: "3"
+    image: ghcr.io/kubeet-labs/ambitwin-claims-gateway:${STACK_VERSION:-dev}
     build:
       context: ../..
       dockerfile: backend/claims-gateway/Dockerfile

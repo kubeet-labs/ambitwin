@@ -9,10 +9,10 @@ Every backend service has its own version, so "backend 0.4.0" meant nothing. A f
 
 ## The decision
 
-- A stack release tags **every** service image with the stack version, changed or not: `0.4.0` gives `ghcr.io/kubeet-labs/ambitwin-telemetry:0.4.0`, `…-chat:0.4.0`, and so on.
+- A stack release tags **every** service image with the stack version, changed or not: `0.4.0` gives `ghcr.io/kubeet-labs/ambitwin-telemetry:0.4.0`, `…-chat:0.4.0`, and so on. The `v*` tag makes `cd-registry` rebuild every image at that commit, so no image of a version comes from a later `master`.
 - Per-service versions stay, for changelogs.
-- `compose.release.yml` in the backend runs the stack from images only, no `build:`.
-- `npm run stack:backend 0.4.0` in the frontend shallow-clones the backend at `v0.4.0` and runs `compose.release.yml` there.
+- `just stack release 0.4.0` runs the stack from those images, no build. Each service's compose file names its image as `…:${STACK_VERSION:-dev}`, so no second compose file exists.
+- `npm run stack:backend 0.4.0` in the frontend shallow-clones the backend at `v0.4.0` and runs `just stack release 0.4.0` there.
 
 ## Rejected
 

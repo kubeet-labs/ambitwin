@@ -23,7 +23,7 @@ Locally the whole platform runs under Docker Compose. No single file lists every
 | File | Holds | Example |
 |---|---|---|
 | `docker-compose.yml` (root) | Shared parts only: `gateway` (Caddy), `redis`, `kafka`, `keycloak`, `keycloak-db`, `prometheus`, `grafana`; includes `infra/docker/rust` | — |
-| `backend/<svc>/docker-compose.yml` | The service and its own database | `telemetry`, `telemetry-db` |
+| `backend/<svc>/docker-compose.yml` | The service and its own database. The service names its image `ghcr.io/kubeet-labs/ambitwin-<svc>:${STACK_VERSION:-dev}`: built as `:dev` locally, pulled at a version by `release` | `telemetry`, `telemetry-db` |
 | `backend/<svc>/docker-compose.dev.yml` | Changes for `just stack dev`: `target: dev`, watch rules, published database ports, database browsers | `telemetry-db-gui` |
 | `backend/<svc>/docker-compose.test.yml` | A throwaway stack for that service's integration tests | `telemetry-test` |
 | `backend/acceptance/docker-compose.*.yml` | The cross-service acceptance stack | `integration-tests` |
@@ -146,9 +146,10 @@ A pair of files is one entry because two separate entries may not define the sam
 | `just stack dev` | `dev` | `up --watch --remove-orphans` |
 | `just stack dev --build` | `dev` | the same, plus `--build` |
 | `just stack start` | `start` | `up --build -d --remove-orphans`, production stages, in the background |
+| `just stack release <version>` | `release` | `up -d --no-build --pull always --remove-orphans` with `STACK_VERSION=<version>`: the GHCR images of that stack release. Leaves out `frontend` (runs its own dev server), `ap-collector` (no image) and `rust-base` |
 | `just stack down` | `down` | `down --remove-orphans`, always everything |
 | `just stack logs <svc>` | — | `docker compose -f compose.runtime.yml logs -f <svc>` |
-| `--dry-run` | any | Prints the `docker` command and stops after writing the file |
+| `--dry-run` | any | Prints the `docker` command and stops after writing the file. Touches no container |
 
 ---
 

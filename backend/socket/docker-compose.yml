@@ -1,6 +1,7 @@
 services:
   socket:
     cpus: "3"
+    image: ghcr.io/kubeet-labs/ambitwin-socket:${STACK_VERSION:-dev}
     build:
       # repo-root context: the build copies the schema crates under schemas/
       context: ../..

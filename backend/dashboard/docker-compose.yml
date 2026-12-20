@@ -1,6 +1,7 @@
 services:
   dashboard:
     cpus: "3"
+    image: ghcr.io/kubeet-labs/ambitwin-dashboard:${STACK_VERSION:-dev}
     build:
       context: ../..
       dockerfile: backend/dashboard/Dockerfile

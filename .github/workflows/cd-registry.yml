@@ -9,6 +9,8 @@ on:
         default: "all"
   push:
     branches: ["master"]
+    # a stack release: every image rebuilt at the tag, tagged with its version
+    tags: ["v*"]
     paths:
       - "backend/**"
       - "devices/simulators/**"
@@ -40,6 +42,7 @@ jobs:
 
       - name: Detect changed services
         id: filter
+        if: github.ref_type != 'tag'
         uses: ./.github/actions/filter-services
         with:
           extra_filters: |
@@ -51,6 +54,7 @@ jobs:
         id: set
         env:
           EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
           INPUT: ${{ github.event.inputs.service }}
           CHANGED: ${{ steps.filter.outputs.changes }}
         run: |
@@ -70,6 +74,8 @@ jobs:
             else
               SELECTED=$(echo "$INPUT" | jq -Rc 'split(",") | map(gsub("^\\s+|\\s+$";""))')
             fi
+          elif [ "$REF_TYPE" = "tag" ]; then
+            SELECTED=$(echo "$REGISTRY" | jq -c 'keys')
           else
             # push: the 'workflow' filter means cd-registry.yml or services.json itself changed -> rebuild all
             if echo "$CHANGED" | jq -e 'index("workflow")' >/dev/null; then
@@ -142,6 +148,18 @@ jobs:
         run: |
           OWNER_LOWERCASE=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
           echo "IMAGE_PREFIX=ghcr.io/$OWNER_LOWERCASE" >> $GITHUB_ENV
+
+      # a release tag names the whole stack; :latest stays with master
+      - name: Set floating tag
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$REF_TYPE" = "tag" ]; then
+            echo "FLOATING_TAG=${REF_NAME#v}" >> "$GITHUB_ENV"
+          else
+            echo "FLOATING_TAG=latest" >> "$GITHUB_ENV"
+          fi
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5
@@ -249,7 +267,7 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           docker buildx imagetools create --prefer-index=false \
-            --tag "$IMAGE_PREFIX/$IMAGE:latest" \
+            --tag "$IMAGE_PREFIX/$IMAGE:$FLOATING_TAG" \
             --tag "$IMAGE_PREFIX/$IMAGE:$SHA" \
             "$SCAN_REF"
 
@@ -258,7 +276,7 @@ jobs:
         env:
           IMAGE: ${{ matrix.image }}
         run: |
-          for digest in $(docker buildx imagetools inspect "$IMAGE_PREFIX/$IMAGE:latest" --raw | jq -r '.manifests[]?.digest'); do
+          for digest in $(docker buildx imagetools inspect "$IMAGE_PREFIX/$IMAGE:$FLOATING_TAG" --raw | jq -r '.manifests[]?.digest'); do
             docker buildx imagetools inspect "$IMAGE_PREFIX/$IMAGE@$digest" >/dev/null
           done
 
@@ -274,7 +292,7 @@ jobs:
           build-args: ${{ env.BUILD_ARGS }}
           build-contexts: rust-base=docker-image://${{ needs.rust-base.outputs.ref }}
           tags: |
-            ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}:latest
+            ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}:${{ env.FLOATING_TAG }}
             ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}:${{ github.sha }}
           cache-from: type=registry,ref=${{ env.IMAGE_PREFIX }}/${{ matrix.image }}:buildcache
 

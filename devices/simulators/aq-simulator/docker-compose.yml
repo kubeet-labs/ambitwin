@@ -1,6 +1,7 @@
 services:
   aq-simulator:
     cpus: "3"
+    image: ghcr.io/kubeet-labs/ambitwin-aq-simulator:${STACK_VERSION:-dev}
     build:
       context: .
     environment:

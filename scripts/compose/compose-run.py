@@ -11,7 +11,9 @@ import sys
 from pathlib import Path
 
 RUNTIME_FILE = "compose.runtime.yml"
-MODES = ("dev", "start", "down", "build")
+MODES = ("dev", "start", "down", "build", "release")
+# frontend runs its own dev server; ap-collector has no published image; rust-base is build-only
+RELEASE_EXCLUDES = ("frontend", "ap-collector", "rust-base")
 EXCLUDE_GROUPS = {
     "agent": ("agent",),
     "metrics": ("prometheus", "grafana"),
@@ -48,8 +50,12 @@ exclude_patterns = [
 ]
 
 mode = args.mode
+if mode == "release" and not os.environ.get("STACK_VERSION"):
+    sys.exit("release needs STACK_VERSION: just stack release 0.3.4-alpha")
 is_dev = mode == "dev"
 effective_excludes = [] if mode in ("down", "build") else exclude_patterns
+if mode == "release":
+    effective_excludes = effective_excludes + list(RELEASE_EXCLUDES)
 
 
 def is_excluded(name):
@@ -113,7 +119,7 @@ config = subprocess.run(
     capture_output=True,
     text=True,
 )
-if config.returncode == 0:
+if config.returncode == 0 and not args.dry_run:
     services = json.loads(config.stdout).get("services") or {}
     names = {s["container_name"] for s in services.values() if s.get("container_name")}
     listed = subprocess.run(
@@ -134,6 +140,8 @@ if mode == "down":
     docker_args = ["compose", "-f", RUNTIME_FILE, "down", "--remove-orphans"]
 elif mode == "build":
     docker_args = ["compose", "-f", RUNTIME_FILE, "build"]
+elif mode == "release":
+    docker_args = ["compose", "-f", RUNTIME_FILE, "up", "-d", "--no-build", "--pull", "always", "--remove-orphans"]
 elif mode == "start":
     docker_args = ["compose", "-f", RUNTIME_FILE, "up", "--build", "-d", "--remove-orphans"]
 else:
@@ -141,7 +149,7 @@ else:
     if args.build:
         docker_args.append("--build")
 
-if effective_excludes and mode in ("dev", "start"):
+if effective_excludes and mode in ("dev", "start", "release"):
     listed = subprocess.run(
         ["docker", "compose", "-f", RUNTIME_FILE, "config", "--services"],
         capture_output=True,

@@ -1,6 +1,7 @@
 services:
   sensor-simulator:
     cpus: "3"
+    image: ghcr.io/kubeet-labs/ambitwin-simulator:${STACK_VERSION:-dev}
     build:
       context: .
     environment:

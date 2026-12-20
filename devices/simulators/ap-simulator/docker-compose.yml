@@ -1,6 +1,7 @@
 services:
   ap-simulator:
     cpus: "1"
+    image: ghcr.io/kubeet-labs/ambitwin-ap-simulator:${STACK_VERSION:-dev}
     build:
       context: .
     environment:

@@ -1,6 +1,7 @@
 services:
   agent:
     cpus: "3"
+    image: ghcr.io/kubeet-labs/ambitwin-agent:${STACK_VERSION:-dev}
     build:
       # Repo-root context: agent reads the shared Cedar policy bundle at
       # ../auth-policy (see app/cedar_authz.py and the Dockerfile's own header).

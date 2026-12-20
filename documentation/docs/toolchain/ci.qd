@@ -37,12 +37,12 @@ Each file name starts with its kind.
 |---|---|---|
 | `ci-gate.yml` | PR into `master` | Finds what changed, runs only those checks, reports one result: **CI Passed** |
 | `ci-codeql.yml` | PR into `master`, Monday 03:00, by hand | Security scan of the source, 4 languages |
-| `cd-registry.yml` | Push to `master` touching `backend/`, `devices/simulators/`, `frontend/` | Publishes images to GHCR |
+| `cd-registry.yml` | Push to `master` touching `backend/`, `devices/simulators/`, `frontend/`; a `v*` release tag | Publishes images to GHCR; on a tag, every image, tagged with the version |
 | `cd-release.yml` | Every push to `master` | Release Please: release PR, tag, changelog |
 | `cd-coverage.yml` | Every push to `master`, by hand | Measures coverage, publishes it on branch `coverage-data` |
 | `cd-documentation.yml` | Push to `master` touching the docs | Builds this site, publishes it to GitHub Pages |
 | `maint-renovate.yml` | Monday 02:00, by hand | Opens dependency update PRs |
-| `maint-cleanup.yml` | Sunday 02:00, by hand | Deletes old image versions from GHCR, keeps 3, `latest` and `buildcache` |
+| `maint-cleanup.yml` | Sunday 02:00, by hand | Deletes old image versions from GHCR, keeps 3, `latest`, `buildcache` and every version tag (`*.*.*`) |
 
 ---
 
