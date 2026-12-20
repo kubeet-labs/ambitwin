@@ -60,7 +60,6 @@ services:
       - AGENT_URL=http://agent:3000
     volumes:
       - ./scripts:/workspace/backend/agent/scripts:ro,z
-      - ../../documentation:/workspace/documentation:ro,z
       - ../../.env:/workspace/.env:ro,z
     command: ["python3", "backend/agent/scripts/ingest-docs.py"]
     depends_on:

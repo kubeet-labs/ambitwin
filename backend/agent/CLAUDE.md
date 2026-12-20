@@ -42,5 +42,5 @@ rewrites (stripped hallucinated citations, a preamble before a tool call) belong
 just test agent               # unit
 just test agent-integration   # integration, composed stack
 mise exec -- uv run --directory backend/agent pytest tests/unit/test_x.py::test_y
-just agent ingest             # re-ingest documentation into the knowledge base
+just agent ingest             # re-ingest the docs repo (DOCS_REPO_TOKEN in .env)
 ```

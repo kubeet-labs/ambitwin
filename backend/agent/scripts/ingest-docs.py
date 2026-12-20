@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
 """Ingest documentation into the agent knowledge base: mints a short-lived
-HS256 token (see backend/agent/CLAUDE.md) and POSTs each file to {AGENT_URL}/ingest."""
+HS256 token (see backend/agent/CLAUDE.md) and POSTs each file to {AGENT_URL}/ingest.
+
+With no argument it downloads the private docs repo using DOCS_REPO_TOKEN from .env,
+and skips when that is unset. Arguments are local docs checkouts to read instead."""
 
 import base64
 import hashlib
 import hmac
+import io
 import json
 import os
 import re
 import sys
+import tarfile
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -20,6 +26,8 @@ AGENT_URL = os.environ.get("AGENT_URL", "http://localhost/agent")
 READY_TIMEOUT_S = float(os.environ.get("READY_TIMEOUT_MS", 60000)) / 1000
 HEALTH_TIMEOUT_S = 5
 INGEST_TIMEOUT_S = 120
+DOCS_TARBALL_URL = "https://api.github.com/repos/kubeet-labs/ambitwin-docs/tarball/master"
+DOWNLOAD_TIMEOUT_S = 60
 
 
 def load_env():
@@ -48,6 +56,8 @@ def sign_jwt(payload, secret):
 
 # site plumbing, not content: `.function` bodies would only pollute retrieval.
 SITE_DIRS = {"config", "components", "style", "scripts"}
+# the docs repo's own readme and agent notes describe the repo, not the product
+REPO_FILES = {"README.md", "CLAUDE.md"}
 
 
 def walk(directory):
@@ -56,11 +66,35 @@ def walk(directory):
         if full.is_dir():
             if full.name not in SITE_DIRS:
                 out.extend(walk(full))
-        elif not full.name.startswith("_") and re.search(
-            r"\.(qd|md|markdown)$", full.name, re.IGNORECASE
+        elif (
+            not full.name.startswith("_")
+            and full.name not in REPO_FILES
+            and re.search(r"\.(qd|md|markdown)$", full.name, re.IGNORECASE)
         ):
             out.append(full)
     return out
+
+
+def extract_docs(archive, destination):
+    """Unpack a GitHub tarball into destination; return the repo root GitHub wraps in one folder."""
+    with tarfile.open(fileobj=io.BytesIO(archive), mode="r:gz") as tar:
+        tar.extractall(destination, filter="data")
+    (root,) = Path(destination).iterdir()
+    return root
+
+
+def download_docs(token, destination):
+    request = urllib.request.Request(
+        DOCS_TARBALL_URL,
+        headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"},
+    )
+    with urllib.request.urlopen(request, timeout=DOWNLOAD_TIMEOUT_S) as response:
+        return extract_docs(response.read(), destination)
+
+
+def source_of(file, docs_root):
+    # the pages lived under documentation/ before the docs repo; citations and evals name them so
+    return "documentation/" + Path(file).relative_to(docs_root).as_posix()
 
 
 def strip_qd_directives(text):
@@ -89,9 +123,8 @@ def wait_for_ready():
     )
 
 
-def ingest(file, token):
+def ingest(file, source, token):
     content = strip_qd_directives(Path(file).read_text(encoding="utf-8"))
-    source = os.path.relpath(file, ROOT)
     payload = json.dumps(
         {
             "source": source,
@@ -119,15 +152,25 @@ def ingest(file, token):
 
 
 def main():
-    secret = load_env().get("EVAL_JWT_SECRET")
+    env = load_env()
+    secret = env.get("EVAL_JWT_SECRET")
     if not secret:
         print("EVAL_JWT_SECRET not found in .env — run `just stack env` first.", file=sys.stderr)
         sys.exit(1)
 
-    dirs = sys.argv[1:] or [str(ROOT / "documentation")]
-    files = [f for d in dirs if Path(d).exists() for f in walk(d)]
+    if sys.argv[1:]:
+        roots = [Path(d) for d in sys.argv[1:] if Path(d).is_dir()]
+    else:
+        docs_token = env.get("DOCS_REPO_TOKEN")
+        if not docs_token:
+            print("DOCS_REPO_TOKEN not set in .env: the docs repo is private, skipping ingestion.")
+            return
+        print("Downloading kubeet-labs/ambitwin-docs ...")
+        roots = [download_docs(docs_token, tempfile.mkdtemp())]
+
+    files = [(f, source_of(f, root)) for root in roots for f in walk(root)]
     if not files:
-        print("No .qd/.md files found in:", ", ".join(dirs), file=sys.stderr)
+        print("No .qd/.md files found in:", ", ".join(map(str, roots)), file=sys.stderr)
         sys.exit(1)
 
     now = int(time.time())
@@ -141,9 +184,9 @@ def main():
     print(f"Ingesting {len(files)} file(s) into {AGENT_URL} ...")
 
     ok = skipped = failed = 0
-    for file in files:
+    for file, source in files:
         try:
-            source, status, body = ingest(file, token)
+            source, status, body = ingest(file, source, token)
             if 200 <= status < 300:
                 data = json.loads(body)
                 chunks = data.get("chunks")
@@ -166,10 +209,11 @@ def main():
         sys.exit(1)
 
 
-try:
-    main()
-except SystemExit:
-    raise
-except Exception as error:
-    print(error, file=sys.stderr)
-    sys.exit(1)
+if __name__ == "__main__":
+    try:
+        main()
+    except SystemExit:
+        raise
+    except Exception as error:
+        print(error, file=sys.stderr)
+        sys.exit(1)
