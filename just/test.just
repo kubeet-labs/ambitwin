@@ -86,13 +86,6 @@ tenancy:
 tenancy-integration:
     mise exec -- moon run tenancy:test-integration
 
-[doc("Unit tests for the frontend.")]
-frontend:
-    cd frontend && mise exec -- npm run test:unit
-
-[doc("Browser tests for the frontend — Playwright starts the app itself; needs `npx playwright install chromium` once.")]
-frontend-e2e:
-    cd frontend && mise exec -- npm run test:e2e
 
 [doc("Unit tests for agent.")]
 agent:

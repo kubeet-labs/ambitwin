@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       service:
-        description: "Service(s) to build: 'all' or comma-separated services.json keys (e.g. twin,frontend)"
+        description: "Service(s) to build: 'all' or comma-separated services.json keys (e.g. twin,chat)"
         required: false
         default: "all"
   push:
@@ -14,7 +14,6 @@ on:
     paths:
       - "backend/**"
       - "devices/simulators/**"
-      - "frontend/**"
       - ".github/services.json"
       - ".github/workflows/cd-registry.yml"
 
@@ -199,10 +198,6 @@ jobs:
             echo "cached=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Set Frontend Build Args
-        if: matrix.image == 'ambitwin-frontend' && steps.cache.outputs.cached != 'true'
-        run: echo "BUILD_ARGS=VITE_VAPID_PUBLIC_KEY=${{ secrets.VITE_VAPID_PUBLIC_KEY }}" >> $GITHUB_ENV
-
       # Skipped entirely when a PR-cached image is promoted below. Build into the
       # local daemon only (push: false + load: true) — publishing happens after
       # the Trivy gate passes, so a vulnerable image never reaches GHCR. Revisit
@@ -215,7 +210,6 @@ jobs:
           file: ${{ matrix.dockerfile }}
           push: false
           load: true
-          build-args: ${{ env.BUILD_ARGS }}
           build-contexts: rust-base=docker-image://${{ needs.rust-base.outputs.ref }}
           tags: ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}:${{ github.sha }}
           cache-from: type=registry,ref=${{ env.IMAGE_PREFIX }}/${{ matrix.image }}:buildcache
@@ -289,7 +283,6 @@ jobs:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
           push: true
-          build-args: ${{ env.BUILD_ARGS }}
           build-contexts: rust-base=docker-image://${{ needs.rust-base.outputs.ref }}
           tags: |
             ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}:${{ env.FLOATING_TAG }}

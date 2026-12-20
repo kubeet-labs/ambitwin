@@ -239,12 +239,6 @@
     ]
   },
   {
-    "key": "frontend",
-    "dir": "frontend",
-    "lang": "frontend",
-    "image": "ambitwin-frontend"
-  },
-  {
     "key": "ap-collector",
     "dir": "devices/ap-collector",
     "lang": "python",

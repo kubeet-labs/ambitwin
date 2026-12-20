@@ -73,7 +73,7 @@ setup: create gateway-api istio-install
 
 [doc("Build all Docker images locally, tagged for GHCR.")]
 build:
-    docker build -t ghcr.io/kubeet-labs/ambitwin-frontend:latest ./frontend
+    docker pull ghcr.io/kubeet-labs/ambitwin-frontend:latest
     docker build -t ghcr.io/kubeet-labs/ambitwin-chat:latest -f backend/chat/Dockerfile .
     docker build -t ghcr.io/kubeet-labs/ambitwin-twin:latest -f backend/digital-twin/Dockerfile .
     docker build -t ghcr.io/kubeet-labs/ambitwin-notification:latest -f backend/notification/Dockerfile .
@@ -88,7 +88,6 @@ build:
 
 [doc("Push all built images to GHCR (requires: docker login ghcr.io first).")]
 push:
-    docker push ghcr.io/kubeet-labs/ambitwin-frontend:latest
     docker push ghcr.io/kubeet-labs/ambitwin-chat:latest
     docker push ghcr.io/kubeet-labs/ambitwin-twin:latest
     docker push ghcr.io/kubeet-labs/ambitwin-notification:latest
