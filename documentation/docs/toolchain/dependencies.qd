@@ -41,7 +41,7 @@ A lockfile written on a Mac or on Windows lists only that machine's native packa
 2. `npm install --prefix frontend --package-lock-only --cpu=x64 --os=linux`.
 3. Commit `package.json` and `package-lock.json` together.
 
-`just setup clean-install` does step 2 for every Node project at once, after deleting `node_modules` and the lock. It also runs `uv lock` for every Python project.
+`just setup clean-install` does step 2 for every Node project except `frontend` (npm only, outside moon) at once, after deleting `node_modules` and the lock. It also runs `uv lock` for every Python project.
 
 ---
 

@@ -71,7 +71,7 @@ QUARKDOWN_VERSION = "2.7.0"
 
 | Pin | Used for | Also read by |
 |---|---|---|
-| `node = "24"` | `frontend`, `sensor-simulator`, `eslint-config` | Only the major is pinned: `mise` takes the newest 24, today 24.21.0 |
+| `node = "24"` | `sensor-simulator`, `eslint-config`; `frontend` reads the same major from its own `.node-version` | Only the major is pinned: `mise` takes the newest 24, today 24.21.0 |
 | `python = "3.14.8"` | `agent`, simulators, `ap-collector`, `scripts/*.py` | CI's `setup-python` action |
 | `rust = "1.100.0"` | The six Rust services and four schema crates | CI's `setup-rust` action; `cd-registry.yml` builds the Rust base image with it |
 | `go = "1.27.4"` | The four Go services and three Go libraries | CI's `setup-go` action; the `golang` tag in the four Go `Dockerfile`s must match by hand |
@@ -193,7 +193,7 @@ Version 2.6.4, pinned in `.mise.toml`, always started through `mise exec`.
 |---|---|
 | `rust` | `chat`, `digital-twin`, `notification`, `socket`, `dashboard`, `telemetry`, `telemetry-schema`, `claims-schema`, `twin-schema`, `notification-schema`, `auth-policy-rust` |
 | `go` | `claims-gateway`, `tenancy`, `registry`, `provisioner`, `auth-contracts`, `auth-middleware`, `auth-policy` |
-| `typescript` | `frontend`, `sensor-simulator` |
+| `typescript` | `sensor-simulator` |
 | `python` | `agent`, `ap-simulator`, `aq-simulator`, `ap-collector`, `acceptance` |
 | `javascript` | `eslint-config` |
 
@@ -225,12 +225,11 @@ A project missing from `.moon/workspace.yml` does not exist for `moon`: no insta
 | `dashboard`, `digital-twin` | `test` = `cargo test --lib` | Same reason |
 | Those six | add `test-integration` = `sh ../../scripts/compose-integration-tests.sh` | Starts throwaway databases, runs every test, removes them |
 | `registry`, `tenancy` | add `test-integration` = `go test -tags=integration -count 1 ./...` | Postgres through testcontainers |
-| `frontend` | own `build` and `test` inputs, `test` = `npm run test:unit`, `lint` inputs track `eslint.config.ts` | Vite and Vitest |
 | `ap-simulator`, `aq-simulator`, `ap-collector` | `test`, `lint`, `lint-fix` as `uv` scripts | The root `.gitignore` ignores `package.json` |
 | `agent` | `test` gets `TESTCONTAINERS_RYUK_DISABLED=true` | Ryuk cannot start under rootless podman |
 | `acceptance` | inherited `test`, `lint`, `lint-fix` excluded | Its suite needs a full stack: `just test integration` |
 
-**Merging.** A project's task is merged with the inherited one. `mergeArgs: replace` and `mergeInputs: replace` replace the inherited value instead of adding to it. `frontend` replaces its `test` inputs, so it lists the fixture folders again itself.
+**Merging.** A project's task is merged with the inherited one. `mergeArgs: replace` and `mergeInputs: replace` replace the inherited value instead of adding to it. A project that replaces its `test` inputs must list the fixture folders again itself.
 
 ### What moon does on `affected`
 
@@ -474,7 +473,7 @@ The three tools in order. The person types one line; the rest runs underneath.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| A fixture changed but tests still "pass" from cache | A project replaced its `test` inputs and dropped `/schemas/fixtures/**/*` | List the fixture folders in the replaced inputs, like `frontend` lists `contracts/**/*` |
+| A fixture changed but tests still "pass" from cache | A project replaced its `test` inputs and dropped `/schemas/fixtures/**/*` | List the fixture folders in the replaced inputs |
 | A Go integration run says `[no test files]` and passes | A packed `go test -tags=integration …` string loses the tag | Write `command: go` and the flags as `args`, as `registry` and `tenancy` do |
 | An integration suite passes without touching Docker | Go served a cached pass | `-count 1` in the args |
 | `just test all` fails with no database running | A project's `test` runs `tests/*.rs` that need infra | Narrow its `test`, move the rest to `test-integration` |

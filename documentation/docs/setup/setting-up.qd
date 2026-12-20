@@ -34,8 +34,9 @@ From a clean machine to a signed-in user with a first domain. How each tool work
 
 ```bash
 git clone https://github.com/kubeet-labs/ambitwin-backend.git
-cd ambitwin
+cd ambitwin-backend
 just setup install
+npm ci --prefix frontend   # frontend is npm only, outside moon
 ```
 
 .mermaid
