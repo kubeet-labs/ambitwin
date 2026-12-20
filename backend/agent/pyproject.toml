@@ -1,6 +1,6 @@
 [project]
 name = "agent"
-version = "0.2.0"
+version = "0.3.0"
 description = "RAG-based Q&A agent for ambitwin"
 requires-python = ">=3.12"
 dependencies = [
