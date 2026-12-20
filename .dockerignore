@@ -20,8 +20,6 @@ node_modules
 **/.mypy_cache
 
 # Not part of any service build.
-landing-page
-documentation
 devices/simulators
 infra
 **/*.md

@@ -8,29 +8,14 @@ building model, alerting, multi-tenant, RAG assistant.
 Source-available, **not** open source (`LICENSE`, `.github/CONTRIBUTING.md`). Single owner, no
 external PRs.
 
-Docs are the source of truth for architecture: `documentation/**.qd` (Quarkdown,
-`just docs build`, published at https://kubeet-labs.github.io/ambitwin-backend/).
-One guide, developer-facing, served at the site root. Read the matching `.qd` page
-before any non-trivial change; update it in the same change.
+Docs are the source of truth for architecture: the private repo `kubeet-labs/ambitwin-docs`
+(Quarkdown), cloned beside this one as `../ambitwin-docs`, published at
+https://tech-docs-ambitwin.kubeet.dev behind Cloudflare Access (members of `kubeet-labs` only).
+Read the matching `.qd` page before any non-trivial change; update it in a docs PR opened with the
+code PR. Its own CLAUDE.md holds the writing and build rules.
 
-`documentation/` layout: `docs/` pages, `config/` site setup, `style/` tokens and shell, `scripts/` page-wide JS,
-`components/` reusable blocks. `main.qd`, `_setup.qd`, `_nav.qd` stay at its root: Quarkdown's `docs` library needs
-them beside the entry file, and refuses to read outside the entry file's folder.
-
-Reusable blocks live in `documentation/components/`: one `<name>.qd` per block (a `.function` plus its
-`<style>` and `<script>` in `.html`, inside the function when the script needs its element), included from `index.qd`. Keep the
-folder flat: links in a slot resolve from the file that defines the function, so write `../docs/...`. Only
-`style/quarkdown.css` and `scripts/quarkdown-dom.js` may name Quarkdown's DOM; `just docs build` fails otherwise.
-
-Published-site sources: `documentation/**.qd` (the guide) and `schemas/openapi/*.yaml` (OpenAPI,
-viewed by `schemas/openapi/index.html` (Swagger UI); `socket.yaml` is AsyncAPI, viewed by `schemas/openapi/asyncapi.html`). `landing-page/` is **build output
-only** — gitignored, never edit or commit anything there. A new `.qd` page must be linked from
-one of the two navigations — `documentation/_nav.qd` (sidebar) or
-`documentation/config/site.qd` (top nav; `reference/` pages live here, deliberately
-out of the sidebar, and include `config/standalone.qd` instead of `docs` so they render
-with no side menus) — and a new `schemas/openapi/*.yaml` from
-`documentation/docs/reference/api-reference.qd`, or it publishes unreachable —
-`just docs build` fails on either.
+The site also publishes `schemas/openapi/*.yaml` (OpenAPI; `socket.yaml` is AsyncAPI), read from
+this repo's `master`. A new spec must be linked from `docs/reference/api-reference.qd` there.
 
 ## Repository shape
 
@@ -85,7 +70,6 @@ just test <svc>-integration   # throwaway DB/broker, composed, then torn down
 just test integration    # full backend acceptance suite
 just setup deps-check    # lockfile sync gate (mirrors ci-deps)
 just setup audit         # npm/uv/cargo audit (mirrors ci-audit)
-just docs build          # guide + api specs → landing-page/ (all generated)
 just db clear            # drop chat/twin/notification/agent DBs
 just k8s create          # local k3d + Istio ambient
 ```
@@ -114,10 +98,10 @@ mise exec -- uv run --directory backend/agent pytest tests/unit/test_x.py::test_
 ## Architecture invariants
 
 Event-driven microservices, database-per-service, frontend decoupled. Compose (local) and
-k8s/Istio ambient (prod) held at routing/auth parity — `documentation/docs/architecture/overview.qd`,
-`documentation/docs/architecture/deployment.qd`.
+k8s/Istio ambient (prod) held at routing/auth parity — `../ambitwin-docs/docs/architecture/overview.qd`,
+`../ambitwin-docs/docs/architecture/deployment.qd`.
 
-**Identity** (`documentation/docs/architecture/auth-architecture.qd`): browser OIDC/PKCE → Keycloak →
+**Identity** (`../ambitwin-docs/docs/architecture/auth-architecture.qd`): browser OIDC/PKCE → Keycloak →
 `claims-gateway` mints an internal RS256 JWT → edge (Caddy `forward_auth`, Istio in prod)
 verifies once and injects `x-gateway-claims`. Downstream services decode that header and
 trust it; `claims-gateway` is the only signature verifier. Cookie `authentication_token`
@@ -177,19 +161,19 @@ Request limit (300/60 s per client IP on `/twin`, `/chat`, `/notification`) live
 
 ## Golden rules
 
-Full text: `documentation/docs/architecture/overview.qd` (structure) and `documentation/docs/toolchain/toolchain-overview.qd` (way of working). A change violating one is rejected regardless of CI.
+Full text: `../ambitwin-docs/docs/architecture/overview.qd` (structure) and `../ambitwin-docs/docs/toolchain/toolchain-overview.qd` (way of working). A change violating one is rejected regardless of CI.
 
 - **Database-per-service.** Never connect to another service's DB. Use the token, the owning service's API, or a broker event.
 - **Stateless services.** All caller authority travels in the token/header.
-- **One bounded context per service** (`documentation/docs/domain-model/domain-overview.qd`).
+- **One bounded context per service** (`../ambitwin-docs/docs/domain-model/domain-overview.qd`).
 - **Test what you change.** `#[cfg(test)]` + `tests/` (Rust), `*_test.go` (Go), `tests/` (Python). `just test all` green before a PR.- **Tools only through mise/just.**
-- **Docs change in the same commit as the code**, not after.
+- **Docs change with the code**: a docs-repo PR opened alongside, not after.
 
 ## Conventions
 
 - **Commits**: Conventional Commits. Scope = service: `feat(twin): …`. Scopes: gateway, tenancy, registry, provisioner, twin, telemetry, dashboard, notification, socket, chat, agent, ci, docs, k8s. Not CI-enforced — release-please silently treats a malformed message as no-release.
 - **Branches**: `<type>/<short-kebab>` — `feat/private-domains`.
-- **Service names carry no `-service` suffix** on any surface: directory, crate, binary, image, hostname, env var, moon project, doc page. Full rules: `documentation/docs/toolchain/toolchain-overview.qd` (Naming section).
+- **Service names carry no `-service` suffix** on any surface: directory, crate, binary, image, hostname, env var, moon project, doc page. Full rules: `../ambitwin-docs/docs/toolchain/toolchain-overview.qd` (Naming section).
 - **Renaming a service renames its compose volume**, which mounts an empty one and orphans the old — migrate the data in the same change (`docker volume ls` shows the orphans). Database names and `system:` identities are deliberately *not* renamed.
 - **Kafka consumer groups are named after what they consume**, not who consumes it (`alerts`, `building-registrations`). Renaming one is a replay, not a reset: a group with no committed offsets re-reads the whole topic.
 - **`system:notification-service` keeps the old name on purpose** — it is an identity at a trust boundary, pinned byte-for-byte by a test.
@@ -202,7 +186,7 @@ Full text: `documentation/docs/architecture/overview.qd` (structure) and `docume
 - **Comments: two lines, hard cap.** Most code needs none. A comment earns its place only by
   saying *why* — the decision or trap behind the line, never what the code already says. A
   doc comment (`///`, docstring) also says *what* the function does, in one line.
-  Prose paragraphs, narrated history, and restated reasoning belong in `documentation/**.qd`
+  Prose paragraphs, narrated history, and restated reasoning belong in the docs repo
   or the commit message — never in a source file. If two lines will not fit it, cut it.
   See `chat/src/service/ports.rs`, `telemetry/src/adapters/ingest_auth.rs` for the bar.
 - **State the problem, never point at another file for it.** No "same reason as X", "as in Y",

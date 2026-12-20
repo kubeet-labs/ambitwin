@@ -3,7 +3,7 @@
 Thanks for your interest in Ambitwin. A couple of things work differently here
 than on a typical open-source project, so please read this first.
 
-Ambitwin is **source-available, not open source** (see [LICENSE](LICENSE)).
+Ambitwin is **source-available, not open source** (see [LICENSE](../LICENSE)).
 
 > **External contributions are not being accepted at this time.** Ambitwin is in
 > an early, pre-commercial phase and is developed by the Owner alone. Please do not
@@ -24,11 +24,11 @@ contributors — and so that contributing does not make anyone a co-owner.
 How to set up the repository, branch, run the checks, and what we expect of a
 change is documented in the Developer Guide:
 
-- [Toolchain Overview](https://kubeet-labs.github.io/ambitwin-backend/dev/Developer-Guide/toolchain-overview/) (rules for every change, branch to merge)
-- [Architecture Overview](https://kubeet-labs.github.io/ambitwin-backend/dev/Developer-Guide/overview/) (rules of the structure)
-- [Commits & Release Please](https://kubeet-labs.github.io/ambitwin-backend/dev/Developer-Guide/release-please/)
+- [Toolchain Overview](https://tech-docs-ambitwin.kubeet.dev/toolchain-overview/) (rules for every change, branch to merge)
+- [Architecture Overview](https://tech-docs-ambitwin.kubeet.dev/overview/) (rules of the structure)
+- [Commits & Release Please](https://tech-docs-ambitwin.kubeet.dev/release-please/)
 
-(Source: `documentation/docs/toolchain/` and `documentation/docs/architecture/`.)
+(Private: members of `kubeet-labs` only. Source: `kubeet-labs/ambitwin-docs`.)
 
 ---
 
@@ -40,7 +40,7 @@ to contributions, and to all contributions once it opens.
 ### Assignment of rights (so contributing doesn't make you an owner)
 
 By submitting a contribution, **you assign to the Owner** (as defined in the
-[LICENSE](LICENSE)) all of your right, title, and interest worldwide in and to that
+[LICENSE](../LICENSE)) all of your right, title, and interest worldwide in and to that
 contribution — including all copyright and economic (exploitation) rights — to the
 fullest extent permitted by law. The intent is simple: the Owner becomes the **sole
 owner** of every contribution, so that contributing does **not** make you a co-owner

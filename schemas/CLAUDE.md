@@ -2,7 +2,7 @@
 
 Every shape that crosses a service boundary. One file for the whole directory — the three
 crates are one `lib.rs` each, and their rules only make sense together.
-Docs: `documentation/docs/packages/{claims,notification,telemetry,twin}-schema.qd`.
+Docs: `../ambitwin-docs/docs/packages/{claims,notification,telemetry,twin}-schema.qd`.
 
 ## What belongs here
 
@@ -89,7 +89,7 @@ Two wire families plus the metric catalog. Consumers: telemetry, dashboard, sock
 - **One reading, one metric, one number.** `TelemetryReading` is exactly `type`, `roomId`,
   `timestamp`, `value` (`deny_unknown_fields`); a device measuring several metrics sends one
   reading each. Metric and device ids are `snake_case` values (`people_count`); JSON keys stay
-  `camelCase`. Design: `documentation/docs/design/metric-readings.qd`.
+  `camelCase`. Design: `../ambitwin-docs/docs/design/metric-readings.qd`.
 - **`AlertEvent` is a derive**: `{"buildingId", "roomId", "buildingName", "roomName", "type":
   "<metric>", "value", "label", "unit"?, "direction": "high"|"low", "threshold", "timestamp"}`.
   `type` means *metric*. The names are display text only; ids stay the keys, because names repeat.

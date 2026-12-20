@@ -3,7 +3,7 @@
 Rust / Axum / socketioxide / Redis. The only real-time transport to the browser: subscribes
 to Redis, decides which room a message belongs to, relays it. Owns no data.
 Route `/socket.io/*`, gated at the edge.
-Docs: `documentation/docs/architecture/socket-architecture.qd`.
+Docs: `../ambitwin-docs/docs/architecture/socket-architecture.qd`.
 
 ## Layout
 

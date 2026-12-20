@@ -5,7 +5,6 @@
       "Bash(just lint:*)",
       "Bash(just setup deps-check)",
       "Bash(just setup audit)",
-      "Bash(just docs build)",
       "Bash(mise exec -- moon run:*)",
       "Bash(mise exec -- cargo test:*)",
       "Bash(mise exec -- cargo check:*)",

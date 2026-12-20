@@ -24,9 +24,6 @@ package.json
 # Compose runtime file
 compose.runtime.yml
 compose.integration-tests.runtime.yml
-# Documentation — landing-page/ is entirely build output (just docs build).
-# Its sources live in documentation/ and schemas/openapi/.
-landing-page/
 output/
 # Build artifacts
 .moon/cache

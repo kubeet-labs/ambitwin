@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="documentation/style/logo.png" alt="Ambitwin Logo" width="2816" />
+  <img src=".github/logo.png" alt="Ambitwin Logo" width="2816" />
 </div>
 
 Ambitwin is an advanced digital twin and facility management platform designed to provide real-time insights into building occupancy, environmental conditions, and spatial utilization. 
@@ -16,17 +16,15 @@ The primary goal of Ambitwin is to bridge the gap between physical spaces and di
 
 ## 📘 Documentation & Developer Guide
 
-**All development instructions, setup guides, and architectural details are hosted on our official documentation site.**
+Development instructions, setup guides and architecture live in the Developer Guide. It is private: only members of the `kubeet-labs` organization can sign in.
 
-Whether you are a user learning how to navigate the dashboard, or a developer looking to spin up the local environment, generate VAPID keys, or cut a release, please visit our GitHub Pages website:
-
-👉 **[Ambitwin Official Documentation](https://kubeet-labs.github.io/ambitwin-backend/)**
+👉 **[Ambitwin Developer Guide](https://tech-docs-ambitwin.kubeet.dev/)**
 
 ---
 
 ## 🚀 Quick Start
 
-Ambitwin is a polyglot monorepo (JavaScript, Python, Rust, and Go) orchestrated by [`just`](https://just.systems/). There is no root `package.json` — each service manages its own dependencies. Go isn't pinned in `.mise.toml` and its modules are fetched on demand — see the [Developer Setup Guide](documentation/docs/setup/setting-up.qd) for details.
+Ambitwin is a polyglot monorepo (JavaScript, Python, Rust, and Go) orchestrated by [`just`](https://just.systems/). There is no root `package.json` — each service manages its own dependencies. Go isn't pinned in `.mise.toml` and its modules are fetched on demand — see the [Developer Setup Guide](https://tech-docs-ambitwin.kubeet.dev/setting-up/) for details.
 
 ```bash
 just setup install    # install all dependencies (npm per-service + Python uv + Rust cargo)
@@ -34,7 +32,7 @@ just stack env        # generate .env (prompts for secrets, skips existing value
 just stack dev        # start the full dev stack with hot-reload
 ```
 
-See the [Developer Setup Guide](documentation/docs/setup/setting-up.qd) for full instructions.
+See the [Developer Setup Guide](https://tech-docs-ambitwin.kubeet.dev/setting-up/) for full instructions.
 
 ## 🔑 AI Agent API Keys
 
@@ -52,7 +50,7 @@ EMBEDDING_MODEL=openai/text-embedding-3-small
 but the key must belong to the configured endpoint. You can leave the provider key empty if
 you do not plan to use the agent; the service boots, but model and embedding requests fail.
 
-For the full reference, see the [Agent Service Guide](documentation/docs/services/agent.qd).
+For the full reference, see the [Agent Service Guide](https://tech-docs-ambitwin.kubeet.dev/agent/).
 
 ---
 
