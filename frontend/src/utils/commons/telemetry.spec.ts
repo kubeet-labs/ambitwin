@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { readingsFor, readingsOf, type TelemetryTick } from './telemetry.ts'
 
-const fixture = join(__dirname, '../../../../schemas/fixtures/telemetry-envelope.json')
+const fixture = join(__dirname, '../../../contracts/telemetry-envelope.json')
 const wire = JSON.parse(readFileSync(fixture, 'utf8')) as {
   cases: { name: string; body: TelemetryTick }[]
 }

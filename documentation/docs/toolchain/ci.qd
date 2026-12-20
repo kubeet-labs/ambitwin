@@ -144,7 +144,7 @@ What the current `depends_on` gives:
 | `schemas/claims-schema` | `chat`, `notification`, `telemetry`, `socket`, `twin`, `dashboard`, `auth-policy-rust` | Every Rust service parses claims with it |
 | `schemas/telemetry-schema` | `notification`, `telemetry`, `socket`, `twin`, `dashboard` | They share the tick and alert shapes |
 | `schemas/twin-schema` | `telemetry`, `socket`, `twin` | Registration, Wi-Fi and device shapes |
-| `schemas/fixtures/**`, `schemas/json/**` | Every leg whose tests replay a fixture: `frontend`, `agent`, `ap-collector`, `tenancy`, `auth-contracts`, the four schema crates, `chat`, `notification`, `telemetry`, `socket`, `twin`, and the simulators leg | A fixture change must fail every language that disagrees |
+| `schemas/fixtures/**`, `schemas/json/**` | Every leg whose tests replay a fixture: `agent`, `ap-collector`, `tenancy`, `auth-contracts`, the four schema crates, `chat`, `notification`, `telemetry`, `socket`, `twin`, and the simulators leg | A fixture change must fail every language that disagrees. `frontend` reads its own copy, `frontend/contracts/`, and reruns when that copy is synced |
 
 **Example.** A PR changes only `schemas/twin-schema/src/wifi.rs`. Keys changed: `twin-schema`, `telemetry`, `socket`, `twin`. Legs that run: those four. PR images built: `ambitwin-telemetry`, `ambitwin-socket`, `ambitwin-twin`, because they compile the crate; `twin-schema` has no image.
 

@@ -12,7 +12,7 @@ import {
   toMemberships,
 } from './domains.ts'
 
-const fixture = join(__dirname, '../../../../schemas/fixtures/tenancy-domains.json')
+const fixture = join(__dirname, '../../../contracts/tenancy-domains.json')
 const wire = JSON.parse(readFileSync(fixture, 'utf8')) as {
   domains: { name: string; body: Domain }[]
   memberships: unknown[]

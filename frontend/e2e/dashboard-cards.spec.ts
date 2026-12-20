@@ -27,7 +27,7 @@ const building = {
 }
 
 const catalog = JSON.parse(
-  readFileSync(new URL('../../schemas/fixtures/metric-contract.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../contracts/metric-contract.json', import.meta.url), 'utf8'),
 ) as { metrics: unknown[] }
 
 // two rooms each: averaged temperature is 21, summed estimated people is 7

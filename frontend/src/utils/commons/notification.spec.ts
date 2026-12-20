@@ -5,7 +5,7 @@ import type { Notification, NotificationSubscription } from '@/types/commons/not
 import { SEVERITY_TONE, isVisible, toListItem } from './notification.ts'
 import { toPreferenceMap } from './notificationPreferences.ts'
 
-const fixtures = join(__dirname, '../../../../schemas/fixtures')
+const fixtures = join(__dirname, '../../../contracts')
 const wire = JSON.parse(readFileSync(join(fixtures, 'notification.json'), 'utf8')) as {
   cases: { name: string; body: Notification }[]
 }

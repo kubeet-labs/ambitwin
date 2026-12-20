@@ -5,7 +5,7 @@ import type { MetricContract } from '@/types/dashboard/table.ts'
 import { enrichHeader, headerFromMetric, metricKeyToHeader } from './metrics.ts'
 import i18n from '@/i18n.ts'
 
-const fixture = join(__dirname, '../../../../schemas/fixtures/metric-contract.json')
+const fixture = join(__dirname, '../../../contracts/metric-contract.json')
 const catalog = JSON.parse(readFileSync(fixture, 'utf8')) as { metrics: MetricContract[] }
 
 describe('the metric catalog the server serves', () => {

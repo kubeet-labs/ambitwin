@@ -474,7 +474,7 @@ The three tools in order. The person types one line; the rest runs underneath.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| A fixture changed but tests still "pass" from cache | A project replaced its `test` inputs and dropped `/schemas/fixtures/**/*` | List the fixture folders in the replaced inputs, like `frontend` does |
+| A fixture changed but tests still "pass" from cache | A project replaced its `test` inputs and dropped `/schemas/fixtures/**/*` | List the fixture folders in the replaced inputs, like `frontend` lists `contracts/**/*` |
 | A Go integration run says `[no test files]` and passes | A packed `go test -tags=integration …` string loses the tag | Write `command: go` and the flags as `args`, as `registry` and `tenancy` do |
 | An integration suite passes without touching Docker | Go served a cached pass | `-count 1` in the args |
 | `just test all` fails with no database running | A project's `test` runs `tests/*.rs` that need infra | Narrow its `test`, move the rest to `test-integration` |

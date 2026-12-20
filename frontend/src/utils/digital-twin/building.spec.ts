@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { Building } from '@/types/digital-twin/building.ts'
 
-const fixture = join(__dirname, '../../../../schemas/fixtures/building.json')
+const fixture = join(__dirname, '../../../contracts/building.json')
 const building = JSON.parse(readFileSync(fixture, 'utf8')) as Building
 
 describe('the building the twin serves', () => {

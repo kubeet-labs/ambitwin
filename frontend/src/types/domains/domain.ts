@@ -1,4 +1,4 @@
-// tenancy's domainResponse (backend/tenancy/internal/api/handler.go), pinned by schemas/fixtures/tenancy-domains.json.
+// tenancy's domainResponse (backend/tenancy/internal/api/handler.go), pinned by contracts/tenancy-domains.json.
 export interface Domain {
   id: string
   name: string

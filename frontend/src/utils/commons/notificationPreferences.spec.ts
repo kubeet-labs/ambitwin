@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { type NotificationSubscription, NotificationType } from '@/types/commons/notification.ts'
 import { preferenceRequest, toPreferenceMap } from './notificationPreferences.ts'
 
-const fixture = join(__dirname, '../../../../schemas/fixtures/notification-preferences.json')
+const fixture = join(__dirname, '../../../contracts/notification-preferences.json')
 const wire = JSON.parse(readFileSync(fixture, 'utf8')) as {
   response: { accountPreferences: NotificationSubscription[] }
   requests: { name: string; body: unknown }[]
