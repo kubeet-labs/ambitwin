@@ -25,7 +25,8 @@ curl http://localhost/agent/health
 ```
 
 `just stack dev` generates `.env`, starts `agent` + pgvector, runs Alembic migrations,
-and runs the one-shot `agent-ingester` over `documentation`.
+and runs the one-shot `agent-ingester`: it downloads the private docs repo
+(`kubeet-labs/ambitwin-docs`) with `DOCS_REPO_TOKEN` from `.env`, and skips when that is empty.
 
 For direct-process debugging while Postgres and downstream services are already running,
 run from `backend/agent`:
@@ -140,8 +141,9 @@ Identical content hashes are skipped. An empty `permissions` list makes a docume
 available to every authenticated user. `/ingest` currently requires authentication but
 does not enforce an administrator role; treat it as an internal endpoint.
 
-The repository ingester loads `.qd`, `.md`, and `.markdown` files from
-`documentation`. Re-ingestion is content-hash
+The ingester loads `.qd`, `.md`, and `.markdown` files from the docs repo, or from local
+checkouts passed as arguments (`python3 backend/agent/scripts/ingest-docs.py ../ambitwin-docs`).
+`DOCS_REPO_TOKEN` is a fine-grained PAT with Contents read on `ambitwin-docs` only. Re-ingestion is content-hash
 idempotent, but it does not delete older versions when a source file changes. For a clean
 knowledge-base rebuild, clear the agent tables before ingesting again.
 

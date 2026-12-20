@@ -16,6 +16,14 @@ if ! env_key_set OPENROUTER_API_KEY; then
 "
 fi
 
+# the assistant's knowledge base is the private docs repo: a fine-grained PAT, Contents read, ambitwin-docs only
+if ! env_key_set DOCS_REPO_TOKEN; then
+    printf 'Enter DOCS_REPO_TOKEN (leave empty to skip) []: '
+    read -r answer || answer=""
+    pending="${pending}DOCS_REPO_TOKEN=$answer
+"
+fi
+
 [ -n "$pending" ] || exit 0
 
 printf '\n# Generated interactively by config script\n%s' "$pending" | env_append
