@@ -5,7 +5,7 @@ import { STALE_AFTER_MS, isStale, parseConnectedDevices } from './connectedDevic
 
 // Telemetry sums a building's devices in Rust; the fixture is the only thing holding this
 // reader to the same shape.
-const fixture = join(__dirname, '../../../../schemas/fixtures/connected-devices.json')
+const fixture = join(__dirname, '../../../contracts/connected-devices.json')
 const wire = JSON.parse(readFileSync(fixture, 'utf8')) as {
   cases: { name: string; body: unknown }[]
   rejected: { name: string; reason: string; body: unknown }[]

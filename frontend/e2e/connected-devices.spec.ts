@@ -26,7 +26,7 @@ const building = {
 }
 
 const wire = JSON.parse(
-  readFileSync(new URL('../../schemas/fixtures/connected-devices.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../contracts/connected-devices.json', import.meta.url), 'utf8'),
 ) as { cases: { body: { totalDeviceCount: number; timestamp: number } }[] }
 
 /** Stubs the dashboard's backend; `connected` answers the building's devices, or 404 when null. */

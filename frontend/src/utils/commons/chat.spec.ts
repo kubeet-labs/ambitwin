@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { stripCitations, toConversation, toConversationList, uniqueSources } from './chat.ts'
 
-const fixture = join(__dirname, '../../../../schemas/fixtures/chat-conversation.json')
+const fixture = join(__dirname, '../../../contracts/chat-conversation.json')
 const wire = JSON.parse(readFileSync(fixture, 'utf8')) as {
   list: { conversations: Record<string, unknown>[] }
   conversation: Record<string, unknown>

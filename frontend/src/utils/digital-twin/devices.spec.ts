@@ -12,7 +12,7 @@ import {
 import type { Device } from './devices.ts'
 
 // Twin builds this tick in Rust and socket relays it unread; the fixture holds this reader to it.
-const fixture = join(__dirname, '../../../../schemas/fixtures/devices.json')
+const fixture = join(__dirname, '../../../contracts/devices.json')
 const wire = JSON.parse(readFileSync(fixture, 'utf8')) as {
   cases: { name: string; body: unknown }[]
   rejected: { name: string; reason: string; body: unknown }[]

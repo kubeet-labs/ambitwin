@@ -242,11 +242,7 @@
     "key": "frontend",
     "dir": "frontend",
     "lang": "frontend",
-    "image": "ambitwin-frontend",
-    "depends_on": [
-      "schemas/fixtures",
-      "schemas/json"
-    ]
+    "image": "ambitwin-frontend"
   },
   {
     "key": "ap-collector",

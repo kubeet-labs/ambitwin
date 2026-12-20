@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { MetricContract } from '@/types/dashboard/table.ts'
 import { defaultBuildingThresholds, thresholdWrites, withLimitEnd } from './thresholds.ts'
 
-const fixture = join(__dirname, '../../../../schemas/fixtures/metric-contract.json')
+const fixture = join(__dirname, '../../../contracts/metric-contract.json')
 const catalog = (JSON.parse(readFileSync(fixture, 'utf8')) as { metrics: MetricContract[] }).metrics
 
 describe('defaultBuildingThresholds', () => {
