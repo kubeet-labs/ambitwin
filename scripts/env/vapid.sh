@@ -27,7 +27,6 @@ env_append <<EOF
 # Web Push Keys (Auto-Generated)
 VAPID_PUBLIC_KEY=$public_key
 VAPID_PRIVATE_KEY=$private_key
-VITE_VAPID_PUBLIC_KEY=$public_key
 EOF
 
 echo "✅ VAPID keys generated and appended to .env"
