@@ -14,7 +14,7 @@ require (
 	github.com/NickGhignatti/ambitwin/server/auth-contracts v0.0.0
 	github.com/NickGhignatti/ambitwin/server/auth-middleware v0.0.0
 	github.com/coreos/go-oidc/v3 v3.22.0
-	github.com/go-chi/chi/v5 v5.3.2
+	github.com/go-chi/chi/v5 v5.5.0
 	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/google/uuid v1.6.0
 )
