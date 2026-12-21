@@ -5,18 +5,20 @@ set -eu
 secrets_dir="$ROOT/secrets"
 key_path="$secrets_dir/gateway-dev-key.pem"
 
-if [ -e "$key_path" ]; then
-    exit 0
+if [ ! -e "$key_path" ]; then
+    echo "🔑 Generating stable gateway signing key (dev)..."
+
+    mkdir -p "$secrets_dir"
+    tmp=$(umask 077; mktemp "$secrets_dir/.gateway-dev-key.XXXXXX")
+    trap 'rm -f "$tmp"' EXIT
+
+    openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$tmp" 2>/dev/null
+
+    if ln "$tmp" "$key_path" 2>/dev/null; then
+        echo "✅ Gateway signing key written to secrets/gateway-dev-key.pem"
+    fi
 fi
 
-echo "🔑 Generating stable gateway signing key (dev)..."
-
-mkdir -p "$secrets_dir"
-tmp=$(umask 077; mktemp "$secrets_dir/.gateway-dev-key.XXXXXX")
-trap 'rm -f "$tmp"' EXIT
-
-openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$tmp" 2>/dev/null
-
-if ln "$tmp" "$key_path" 2>/dev/null; then
-    echo "✅ Gateway signing key written to secrets/gateway-dev-key.pem"
-fi
+# released claims-gateway runs as uid 65532, and a bind mount keeps the host owner:
+# a 0600 key is unreadable there (dev-only key, never used outside a local stack)
+chmod 644 "$key_path"
