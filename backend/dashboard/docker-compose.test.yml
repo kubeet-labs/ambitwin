@@ -3,7 +3,7 @@ include:
 
 services:
   dashboard-db:
-    image: mongo:8.3.18
+    image: mongo:9.0.9
 
   dashboard-redis:
     image: redis:8.12.2-alpine

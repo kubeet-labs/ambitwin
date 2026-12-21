@@ -3,7 +3,7 @@ include:
 
 services:
   chat-db:
-    image: mongo:8.3.18
+    image: mongo:9.0.9
 
   chat-test:
     build:
