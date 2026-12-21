@@ -15,7 +15,7 @@ services:
 
   tenancy-db:
     cpus: "3"
-    image: postgres:17.12-alpine
+    image: postgres:19.0-alpine
     environment:
       POSTGRES_USER: tenancy
       POSTGRES_PASSWORD: ${TENANCY_DB_PASSWORD}
