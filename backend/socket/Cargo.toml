@@ -19,7 +19,7 @@ serde = "1.0.228"
 serde_json = "1.0.150"
 telemetry-schema = { path = "../../schemas/telemetry-schema" }
 twin-schema = { path = "../../schemas/twin-schema" }
-socketioxide = { version = "=0.19.1", features = ["extensions", "state"] }
+socketioxide = { version = "=0.19.2", features = ["extensions", "state"] }
 tokio = { version = "1.52.3", features = [
     "macros",
     "net",

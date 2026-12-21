@@ -76,7 +76,7 @@ services:
 
   keycloak:
     cpus: "3"
-    image: quay.io/keycloak/keycloak:26.8.2
+    image: quay.io/keycloak/keycloak:26.8.4
     container_name: ambitwin-keycloak
     command: ["start-dev", "--features=organization", "--import-realm"]
     environment:
