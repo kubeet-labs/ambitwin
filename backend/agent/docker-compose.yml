@@ -44,7 +44,7 @@ services:
 
   agent-db:
     cpus: "3"
-    image: pgvector/pgvector:0.8.7-pg17
+    image: pgvector/pgvector:1.0.0-pg17
     environment:
       POSTGRES_USER: agent
       POSTGRES_PASSWORD: agent
@@ -147,7 +147,7 @@ services:
 
   langfuse-db:
     cpus: "3"
-    image: pgvector/pgvector:0.8.7-pg17
+    image: pgvector/pgvector:1.0.0-pg17
     container_name: ambitwin-langfuse-db
     restart: always
     environment:
