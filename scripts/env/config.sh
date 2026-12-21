@@ -4,7 +4,7 @@ set -eu
 
 pending=""
 
-for entry in "BACKEND_PORT=80" "FRONTEND_PORT=8080" "DEV_URL=http://localhost"; do
+for entry in "BACKEND_PORT=80" "DEV_URL=http://localhost"; do
     env_key_set "${entry%%=*}" || pending="$pending$entry
 "
 done
