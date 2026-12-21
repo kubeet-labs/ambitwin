@@ -4,7 +4,7 @@ go 1.27.1
 
 require (
 	github.com/NickGhignatti/ambitwin/server/auth-contracts v0.0.0
-	github.com/go-chi/chi/v5 v5.3.2
+	github.com/go-chi/chi/v5 v5.5.0
 	github.com/golang-migrate/migrate/v4 v4.20.1
 	github.com/jackc/pgx/v5 v5.10.0
 	github.com/testcontainers/testcontainers-go/modules/postgres v0.43.0
