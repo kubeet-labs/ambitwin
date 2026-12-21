@@ -24,7 +24,7 @@ services:
 
   twin-db:
     cpus: "3"
-    image: mongo:8.3.18
+    image: mongo:9.0.9
     # Default cache is half of host RAM per instance; four of them would each claim ~7GB.
     command: ["--wiredTigerCacheSizeGB", "0.25"]
     volumes:
