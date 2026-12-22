@@ -2,8 +2,8 @@
 
 Python / FastAPI / Postgres+pgvector. Tool-calling RAG assistant driven by `chat`.
 `README.md` (392 lines) is the reference for tools, config, evals and ingestion — read it
-first. Docs: `../ambitwin-docs/docs/architecture/agent-architecture.qd`,
-`../ambitwin-docs/docs/services/agent.qd`, and `../ambitwin-docs/docs/setup/agent.qd` (adding a tool).
+first. Docs: [docs/architecture/agent-architecture.qd](https://github.com/kubeet-labs/ambitwin-docs/blob/master/docs/architecture/agent-architecture.qd),
+[docs/services/agent.qd](https://github.com/kubeet-labs/ambitwin-docs/blob/master/docs/services/agent.qd), and [docs/setup/agent.qd](https://github.com/kubeet-labs/ambitwin-docs/blob/master/docs/setup/agent.qd) (adding a tool).
 
 ## Layout
 

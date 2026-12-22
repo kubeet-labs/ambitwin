@@ -3,8 +3,8 @@
 Rust / Axum / MongoDB. Two jobs: serve the per-building column and card preferences the dashboard
 UI renders, and filter the telemetry stream down to what a building actually subscribed to.
 Route `/dashboard*`, gated at the edge.
-Docs: `../ambitwin-docs/docs/architecture/dashboard-architecture.qd`,
-`../ambitwin-docs/docs/design/tunneling.qd`.
+Docs: [docs/architecture/dashboard-architecture.qd](https://github.com/kubeet-labs/ambitwin-docs/blob/master/docs/architecture/dashboard-architecture.qd),
+[docs/design/tunneling.qd](https://github.com/kubeet-labs/ambitwin-docs/blob/master/docs/design/tunneling.qd).
 
 ## Layout
 

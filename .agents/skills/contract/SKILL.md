@@ -1,11 +1,9 @@
 ---
-description: Change a shape that crosses a service boundary, keeping all three defence layers in sync.
-argument-hint: <which shape, and what should change>
+name: contract
+description: Change a shape that crosses a service boundary, keeping all three defence layers in sync. Use when editing schemas/, a fixture, or a payload two or more services parse.
 ---
 
-Change requested: $ARGUMENTS
-
-Read `schemas/CLAUDE.md` first. Then work in this order — the order is what keeps the three
+Read `schemas/AGENTS.md` first. Then work in this order — the order is what keeps the three
 languages from silently disagreeing.
 
 1. **Decide where it belongs.** Two or more services parse it → `schemas/`. Only one parses
@@ -21,8 +19,8 @@ languages from silently disagreeing.
    - `mise exec -- cargo test conformance` in the crate and in `backend/digital-twin`
    - `mise exec -- go test ./...` in `backend/libs/auth-contracts` and `backend/libs/auth-policy`
    - `just test agent`
-7. **Update the docs in the same change**: `schemas/CLAUDE.md`, the affected service's
-   `CLAUDE.md`, and `../ambitwin-docs/docs/packages/*.qd`.
+7. **Update the docs in the same change**: `schemas/AGENTS.md`, the affected service's
+   `AGENTS.md`, and [docs/packages/](https://github.com/kubeet-labs/ambitwin-docs/tree/master/docs/packages).
 
 Watch for:
 

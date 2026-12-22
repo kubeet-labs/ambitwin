@@ -3,8 +3,8 @@
 Rust / Axum / MongoDB / Kafka / Redis. Consumes threshold breaches, decides who should hear
 about them, delivers by Web Push and by a Redis message socket relays. Route
 `/notification/*`, gated at the edge.
-Docs: `../ambitwin-docs/docs/architecture/notification-architecture.qd`,
-`../ambitwin-docs/docs/domain-model/domain-alerting.qd`.
+Docs: [docs/architecture/notification-architecture.qd](https://github.com/kubeet-labs/ambitwin-docs/blob/master/docs/architecture/notification-architecture.qd),
+[docs/domain-model/domain-alerting.qd](https://github.com/kubeet-labs/ambitwin-docs/blob/master/docs/domain-model/domain-alerting.qd).
 
 ## Layout
 

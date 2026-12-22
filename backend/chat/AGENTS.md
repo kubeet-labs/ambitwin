@@ -2,7 +2,7 @@
 
 Rust / Axum / MongoDB. Owns conversations and messages; the answer itself comes from
 `agent`, which chat drives and relays. Route `/chat/*`, gated at the edge.
-Docs: `../ambitwin-docs/docs/architecture/chat-architecture.qd`.
+Docs: [docs/architecture/chat-architecture.qd](https://github.com/kubeet-labs/ambitwin-docs/blob/master/docs/architecture/chat-architecture.qd).
 
 ## Layout
 

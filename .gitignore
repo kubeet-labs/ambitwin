@@ -17,7 +17,7 @@ node_modules/
 package.json
 # Agents utilities
 .planning/
-.claude/settings.local.json
+.claude/
 
 # -- Auto-Generated files --
 

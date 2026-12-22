@@ -4,8 +4,8 @@ Rust / Axum / Postgres+Timescale / Kafka / Redis. Ingests sensor readings, owns 
 sensors and device actions, fans out to dashboard and raises alerts. Routes `/telemetry/*`
 gated at the edge; `/telemetry/ingest`, `/telemetry/collector` and `/telemetry/observations` ungated and
 HMAC-verified in-service.
-Docs: `../ambitwin-docs/docs/architecture/telemetry-architecture.qd`,
-`../ambitwin-docs/docs/design/telemetry-storage.qd`.
+Docs: [docs/architecture/telemetry-architecture.qd](https://github.com/kubeet-labs/ambitwin-docs/blob/master/docs/architecture/telemetry-architecture.qd),
+[docs/design/telemetry-storage.qd](https://github.com/kubeet-labs/ambitwin-docs/blob/master/docs/design/telemetry-storage.qd).
 
 ## Layout
 

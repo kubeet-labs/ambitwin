@@ -2,7 +2,7 @@
 
 Rust / Axum / MongoDB / Kafka / Redis. Owns the building spatial model: upload, provisioning,
 rooms, per-domain access. Route `/twin/*`, gated at the edge.
-Docs: `../ambitwin-docs/docs/architecture/twin-architecture.qd`.
+Docs: [docs/architecture/twin-architecture.qd](https://github.com/kubeet-labs/ambitwin-docs/blob/master/docs/architecture/twin-architecture.qd).
 
 ## Layout
 

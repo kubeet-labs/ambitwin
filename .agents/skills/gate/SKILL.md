@@ -1,10 +1,9 @@
 ---
-description: Run the local checks that mirror ci-gate, in CI order, stopping at the first failure.
-argument-hint: [affected|all]  (default: affected)
+name: gate
+description: Run the local checks that mirror ci-gate, in CI order, stopping at the first failure. Use when asked to check a branch before a PR.
 ---
 
-Scope: `$ARGUMENTS` — `all` runs the full suite, anything else (or empty) runs only what the
-branch touched.
+Scope: `affected` by default, only what the branch touched. `all` when asked, the full suite.
 
 CI is one job per service (`.github/workflows/ci-gate.yml` fans out to `tpl-rust-ci.yml`,
 `tpl-go-ci.yml`, `tpl-python-ci.yml`), and the single
