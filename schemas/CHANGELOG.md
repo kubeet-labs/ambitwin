@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0](https://github.com/kubeet-labs/ambitwin-backend/compare/schemas-v0.2.0...schemas-v0.3.0) (2026-12-22)
+
+
+### Features
+
+* **frontend:** read contracts from a synced copy ([#634](https://github.com/kubeet-labs/ambitwin-backend/issues/634)) ([7ba310a](https://github.com/kubeet-labs/ambitwin-backend/commit/7ba310ad3dadfe71213258685b7b0c799434d058))
+
+
+### Bug Fixes
+
+* **deps:** update rust crate base64 to 0.23 ([#649](https://github.com/kubeet-labs/ambitwin-backend/issues/649)) ([624629f](https://github.com/kubeet-labs/ambitwin-backend/commit/624629f04de8c0b192cd6a55b78cd1335f71e382))
+
 ## [0.2.0](https://github.com/kubeet-labs/ambitwin-backend/compare/schemas-v0.1.0...schemas-v0.2.0) (2026-12-20)
 
 
