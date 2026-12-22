@@ -1,8 +1,8 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
+  "extends": ["config:recommended", ":semanticCommitTypeAll(chore)"],
   "timezone": "Europe/Rome",
-  "dependencyDashboard": true,
+  "dependencyDashboard": { "enabled": false },
   "prConcurrentLimit": 0,
   "prHourlyLimit": 0,
   "packageRules": [
@@ -12,71 +12,18 @@
       "addLabels": ["dependencies", "major"]
     },
     {
-      "description": "Per-service grouping: one PR per service for all its non-major updates (docker + lang manifests).",
-      "matchFileNames": ["backend/libs/auth-contracts/**"],
+      "description": "One PR per service for all its non-major updates (docker + lang manifests), named after its folder.",
+      "matchFileNames": ["backend/*/**", "devices/ap-collector/**", "!backend/libs/**"],
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
-      "groupName": "auth-contracts",
-      "addLabels": ["dependencies", "auth-contracts"]
+      "groupName": "{{parentDir}}",
+      "addLabels": ["dependencies", "{{parentDir}}"]
     },
     {
-      "matchFileNames": ["backend/libs/auth-middleware/**"],
+      "description": "Code the services build from: tested together, since one change reaches several of them.",
+      "matchFileNames": ["backend/libs/**", "schemas/**"],
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
-      "groupName": "auth-middleware",
-      "addLabels": ["dependencies", "auth-middleware"]
-    },
-    {
-      "matchFileNames": ["backend/libs/auth-policy/**"],
-      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
-      "groupName": "auth-policy",
-      "addLabels": ["dependencies", "auth-policy"]
-    },
-    {
-      "matchFileNames": ["backend/chat/**"],
-      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
-      "groupName": "chat",
-      "addLabels": ["dependencies", "chat"]
-    },
-    {
-      "matchFileNames": ["backend/digital-twin/**"],
-      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
-      "groupName": "digital-twin",
-      "addLabels": ["dependencies", "digital-twin"]
-    },
-    {
-      "matchFileNames": ["backend/notification/**"],
-      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
-      "groupName": "notification",
-      "addLabels": ["dependencies", "notification"]
-    },
-    {
-      "matchFileNames": ["backend/telemetry/**"],
-      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
-      "groupName": "telemetry",
-      "addLabels": ["dependencies", "telemetry"]
-    },
-    {
-      "matchFileNames": ["backend/socket/**"],
-      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
-      "groupName": "socket",
-      "addLabels": ["dependencies", "socket"]
-    },
-    {
-      "matchFileNames": ["backend/agent/**"],
-      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
-      "groupName": "agent",
-      "addLabels": ["dependencies", "agent"]
-    },
-    {
-      "matchFileNames": ["backend/dashboard/**"],
-      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
-      "groupName": "dashboard",
-      "addLabels": ["dependencies", "dashboard"]
-    },
-    {
-      "matchFileNames": ["backend/acceptance/**"],
-      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
-      "groupName": "backend-tests",
-      "addLabels": ["dependencies", "backend-tests"]
+      "groupName": "shared",
+      "addLabels": ["dependencies", "shared"]
     },
     {
       "matchFileNames": ["devices/simulators/**"],
@@ -85,11 +32,25 @@
       "addLabels": ["dependencies", "simulators"]
     },
     {
-      "description": "Repo-level CI: GitHub Actions + mise toolchain.",
-      "matchManagers": ["github-actions", "mise"],
+      "matchFileNames": ["docker-compose.yml", "infra/**"],
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "groupName": "infra",
+      "addLabels": ["dependencies", "infra"]
+    },
+    {
+      "description": "Repo-level CI: GitHub Actions, mise toolchain, lint tools.",
+      "matchManagers": ["github-actions", "mise", "pip_requirements"],
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
       "groupName": "ci",
       "addLabels": ["dependencies", "ci"]
+    },
+    {
+      "description": "Every Go pin (.mise.toml, images) moves in one PR, so CI never tests a different Go than the images build with.",
+      "matchDepNames": ["go", "golang"],
+      "matchManagers": ["mise", "dockerfile"],
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "groupName": "go",
+      "addLabels": ["dependencies", "go"]
     },
     {
       "description": "Every Python pin (.mise.toml, images) moves in one PR, so CI never tests a different Python than the images ship.",
@@ -98,10 +59,10 @@
       "addLabels": ["dependencies", "python"]
     },
     {
-      "description": "A new Python minor ships before compiled deps (psycopg-binary, tiktoken, pydantic-core) publish wheels for it. Open it only when approved on the dashboard.",
+      "description": "A new Python minor ships before compiled deps (psycopg-binary, tiktoken, pydantic-core) publish wheels for it. Bump it by hand once they do.",
       "matchDepNames": ["python"],
       "matchUpdateTypes": ["minor"],
-      "dependencyDashboardApproval": true
+      "enabled": false
     }
   ]
 }
