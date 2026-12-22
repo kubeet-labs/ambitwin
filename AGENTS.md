@@ -1,7 +1,5 @@
 # AGENTS.md
 
-Read `../AGENTS.md` too, when it exists: the rules shared by backend, frontend and docs.
-
 ## Project
 
 Ambitwin — digital-twin facility management. Real-time occupancy and telemetry, 3D
