@@ -1152,9 +1152,8 @@ async fn a_wifi_tick_unsigned_or_signed_for_another_building_is_unauthorized() {
     assert_eq!(unsigned, StatusCode::UNAUTHORIZED);
 }
 
-// The collector no longer counts: a phone two routers list is one phone, in the louder one's room.
 #[tokio::test]
-async fn a_wifi_tick_counts_each_rooms_phones_once() {
+async fn a_wifi_tick_stores_each_routers_count_in_its_room() {
     let app = sensor_app("observations_counts").await;
     let (_, created) = app
         .send_json(
@@ -1174,18 +1173,14 @@ async fn a_wifi_tick_counts_each_rooms_phones_once() {
             .iter()
             .find(|c| c["ref"] == reference)
             .unwrap()["sensorId"]
-            .clone()
+            .as_str()
+            .unwrap()
+            .to_owned()
     };
     let tick = json!({
         "buildingId": "b1",
         "tick": BASE_MS,
-        "answered": [id("hall"), id("lab")],
-        "connected": [
-            { "token": "aaaaaaaaaaaaaaaa", "router": id("hall"), "signal": -70 },
-            { "token": "aaaaaaaaaaaaaaaa", "router": id("lab"), "signal": -60 },
-            { "token": "bbbbbbbbbbbbbbbb", "router": id("hall"), "signal": -65 },
-            { "token": "cccccccccccccccc", "router": id("lab"), "signal": -66 },
-        ],
+        "connected": { id("hall"): 1, id("lab"): 2 },
         "devicesPerPerson": 1.4,
     });
 

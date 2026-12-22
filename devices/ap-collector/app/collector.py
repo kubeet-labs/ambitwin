@@ -6,82 +6,57 @@ must not take down the whole building's read.
 
 from __future__ import annotations
 
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING
 
 from app.ubus import ApSession, UbusError
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping, Sequence
+    from collections.abc import Callable, Mapping
 
-    from app.config import AccessPoint, Building, Config
-    from app.ubus import Station, StationsSource
-
-
-Reading = tuple[str, str, int]
-"""One station as one AP heard it: (ap, mac, rssi_dbm)."""
-
-SAME_AGE_MS = 1_000
-"""Idle times this close are one age: each AP's session reads the clock on its own thread."""
+    from app.config import AccessPoint, Config
+    from app.ubus import CountSource
 
 
-class TickResult(NamedTuple):
-    """One building's tick: which routers answered, and what they heard."""
-
-    answered: set[str]
-    """Routers that replied; any other router failed, so its phones are unknown, not gone."""
-    rows: list[Reading]
-    """(router, mac, rssi) left after dropping roam leftovers."""
+Counts = dict[str, int]
+"""One building's tick: router to its connected phones. A router missing here did not answer."""
 
 
-def poll_one(ap_name: str, session: StationsSource) -> tuple[str, list[Station] | None]:
-    """One AP's stations this tick, or None if it failed to answer.
-
-    None and an empty list are different facts: telemetry reports an empty room only for a
-    router that answered, so a failed AP must stay distinguishable this early.
-    """
+def poll_one(ap_name: str, session: CountSource) -> int | None:
+    """One AP's connected phones, or None if it failed: unknown, not zero."""
     try:
-        return ap_name, session.stations()
-    except UbusError:
-        return ap_name, None
+        return session.connected()
+    except UbusError as error:
+        print(f"router {ap_name}: not counted: {error}", file=sys.stderr)
+        return None
 
 
-def poll_aps(
-    sessions: Mapping[str, StationsSource],
-) -> list[tuple[str, list[Station] | None]]:
-    """Poll every AP concurrently, returning its stations or None if it failed.
+def poll_aps(sessions: Mapping[str, CountSource]) -> Counts:
+    """Poll every AP concurrently; one that failed is left out.
 
     Concurrent for budget, not speed: in sequence a tick costs the *sum* of its APs'
     timeouts, so dark APs silently stretch it past `pollIntervalS`.
     """
     if not sessions:
-        return []
+        return {}
     with ThreadPoolExecutor(max_workers=len(sessions)) as pool:
-        return list(pool.map(lambda item: poll_one(*item), sessions.items()))
-
-
-def tick_building(building: Building, sessions: Mapping[str, StationsSource]) -> TickResult:
-    """One building, one tick: poll its APs and keep the rows that are not roam leftovers.
-
-    `sessions` is passed in rather than built here from `building`: an ApSession caches its
-    login token across ticks, so fresh ones on every call would force a relogin per AP.
-    """
-    readings, answered = build_readings(poll_aps(sessions))
-    return TickResult(answered, readings)
+        counts = pool.map(lambda item: poll_one(*item), sessions.items())
+        return {ap: count for ap, count in zip(sessions, counts, strict=True) if count is not None}
 
 
 def tick(
     config: Config,
-    sessions_by_building: Mapping[str, Mapping[str, StationsSource]],
-) -> dict[str, TickResult]:
+    sessions_by_building: Mapping[str, Mapping[str, CountSource]],
+) -> dict[str, Counts]:
     """One tick across every building in `config`, keyed by building id.
 
     `sessions_by_building` is long-lived state, built once by whoever starts the run and kept
     across every tick; this function only routes each building to its own sessions.
     """
     return {
-        building.name: tick_building(building, sessions_by_building[building.name])
+        building.name: poll_aps(sessions_by_building[building.name])
         for building in config.buildings
     }
 
@@ -89,7 +64,7 @@ def tick(
 def build_sessions(config: Config, timeout: int) -> dict[str, dict[str, ApSession]]:
     """One ApSession per AP, grouped by building -- built once for the whole run.
 
-    Must be called exactly once per run, not per tick: `tick`/`tick_building` take these as
+    Must be called exactly once per run, not per tick: `tick`/`poll_aps` take these as
     external state precisely so an ApSession's cached login token survives across ticks.
     """
     return {
@@ -99,7 +74,7 @@ def build_sessions(config: Config, timeout: int) -> dict[str, dict[str, ApSessio
 
 
 def _same_ap(a: AccessPoint, b: AccessPoint) -> bool:
-    fields = ("url", "username", "password", "ifaces", "reader")
+    fields = ("url", "username", "password", "ifaces")
     return all(getattr(a, f) == getattr(b, f) for f in fields)
 
 
@@ -128,10 +103,10 @@ def sync_state(
 
 def run(
     config: Config,
-    sessions_by_building: Mapping[str, Mapping[str, StationsSource]],
+    sessions_by_building: Mapping[str, Mapping[str, CountSource]],
     interval_s: float,
     *,
-    on_tick: Callable[[dict[str, TickResult]], None] | None = None,
+    on_tick: Callable[[dict[str, Counts]], None] | None = None,
     max_ticks: int | None = None,
     now: Callable[[], float] = time.monotonic,
     sleep: Callable[[float], None] = time.sleep,
@@ -159,32 +134,3 @@ def run(
             return
         next_tick += interval_s
         sleep(max(0.0, next_tick - now()))
-
-
-def build_readings(
-    polled: Sequence[tuple[str, list[Station] | None]],
-) -> tuple[list[Reading], set[str]]:
-    """Flatten polled per-AP stations into (ap, mac, rssi) readings, plus which APs answered.
-
-    A MAC listed by several APs keeps only its least-idle rows. A station associates with one
-    AP; the others still list it for minutes after a roam, its signal frozen where it left.
-
-    A failed AP (`stations is None`) contributes to neither; an AP that heard nobody still
-    answered.
-    """
-    heard: list[tuple[str, Station]] = []
-    answered: set[str] = set()
-    for ap_name, stations in polled:
-        if stations is None:
-            continue
-        answered.add(ap_name)
-        heard.extend((ap_name, station) for station in stations)
-    freshest: dict[str, int] = {}
-    for _, (mac, _, idle_ms) in heard:
-        freshest[mac] = min(idle_ms, freshest.get(mac, idle_ms))
-    readings: list[Reading] = [
-        (ap_name, mac, rssi)
-        for ap_name, (mac, rssi, idle_ms) in heard
-        if idle_ms <= freshest[mac] + SAME_AGE_MS
-    ]
-    return readings, answered

@@ -350,17 +350,17 @@ paths:
 
   /observations:
     post:
-      summary: Count the phones in one building's Wi-Fi tick
+      summary: Store the phone counts of one building's Wi-Fi tick
       description: >
-        What an ap-collector saw in one poll: the routers that answered and the
-        phones connected to each.
-        Random tokens stand in for device addresses; there are no coordinates.
+        What an ap-collector read in one poll: how many phones each router that
+        answered serves. The router does the counting; nothing about a single
+        phone is sent.
 
         Every rule of `schemas/json/wifi-observations.schema.json` is checked.
-        The connected phones are then counted per router room and stored as
+        The counts are then added up per router room and stored as
         `total_device_count` (and `ratio_device_count` when `devicesPerPerson` is
-        sent), one phone once, in its loudest router's room. The tick itself is not
-        kept. Unknown fields are refused, so nothing rides along unchecked.
+        sent). The tick itself is not kept. Unknown fields are refused, so
+        nothing rides along unchecked.
         Signed and ungated at the edge exactly like `/ingest`.
       tags: [Ingestion]
       security:
@@ -372,25 +372,14 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [buildingId, tick, answered, connected]
+              required: [buildingId, tick, connected]
               properties:
                 buildingId: { type: string, example: "bldg-3f2b4c5d" }
                 tick: { type: integer, description: Unix milliseconds }
-                answered:
-                  type: array
-                  uniqueItems: true
-                  items: { type: string, format: uuid }
                 connected:
-                  type: array
-                  maxItems: 2000
-                  items:
-                    type: object
-                    additionalProperties: false
-                    required: [token, router, signal]
-                    properties:
-                      token: { type: string, pattern: "^[0-9a-f]{16}$" }
-                      router: { type: string, format: uuid }
-                      signal: { type: integer, minimum: -127, maximum: 0 }
+                  type: object
+                  description: Phones per router sensorId; a router that failed is left out
+                  additionalProperties: { type: integer, minimum: 0 }
                 devicesPerPerson:
                   type: number
                   exclusiveMinimum: 0

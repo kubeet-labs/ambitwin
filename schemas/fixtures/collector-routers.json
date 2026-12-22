@@ -3,7 +3,7 @@
   "rules": {
     "buildings": "Only buildings with at least one router in a room. Empty when there are none.",
     "roomId": "Always a room: a reading is room-keyed, so an outdoor router is never sent.",
-    "driver": "Optional. The device model; the collector picks its ubus reader from it (openwrt-iwinfo, else hostapd).",
+    "driver": "Optional. The device model. Informational: the collector reads every router the same way.",
     "endpoint": "Optional. The router's ubus URL on the site network. Absent until someone sets it; a collector may fill it from its own endpointTemplate.",
     "credentials": "Never. Router logins stay in the collector's local config; the platform stores addresses only."
   },

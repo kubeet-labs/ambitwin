@@ -11,7 +11,7 @@ use twin_schema::WifiObservations;
 pub const TOTAL_DEVICE_COUNT: &str = "total_device_count";
 const RATIO_DEVICE_COUNT: &str = "ratio_device_count";
 
-/// Checks a building's Wi-Fi tick and counts its phones per router room.
+/// Checks a building's Wi-Fi tick and adds its routers' counts up per room.
 pub struct Observations {
     pub sensors: Arc<dyn SensorStore>,
     pub ingest: Arc<Ingest>,
@@ -34,7 +34,7 @@ impl Observations {
     }
 }
 
-/// Phones per router room, as readings; a phone counts once, in its loudest router's room.
+/// Phones per router room, as readings. A phone still listed by the router it left counts twice.
 fn room_readings(tick: &WifiObservations, sensors: &[Sensor]) -> Vec<Value> {
     let rooms: HashMap<&str, &str> = sensors
         .iter()
@@ -42,25 +42,11 @@ fn room_readings(tick: &WifiObservations, sensors: &[Sensor]) -> Vec<Value> {
         .filter_map(|sensor| Some((sensor.sensor_id.as_str(), sensor.room_id.as_deref()?)))
         .collect();
 
-    let mut loudest: HashMap<&str, (i32, &str)> = HashMap::new();
-    for phone in &tick.connected {
-        let Some(&room) = rooms.get(phone.router.as_str()) else {
-            continue;
-        };
-        let heard = (phone.signal, room);
-        loudest
-            .entry(phone.token.as_str())
-            .and_modify(|best| *best = (*best).max(heard))
-            .or_insert(heard);
-    }
-
-    let mut counts: BTreeMap<&str, u64> = tick
-        .answered
-        .iter()
-        .filter_map(|router| Some((*rooms.get(router.as_str())?, 0)))
-        .collect();
-    for (_, room) in loudest.into_values() {
-        *counts.entry(room).or_default() += 1;
+    let mut counts: BTreeMap<&str, u64> = BTreeMap::new();
+    for (router, connected) in &tick.connected {
+        if let Some(&room) = rooms.get(router.as_str()) {
+            *counts.entry(room).or_default() += u64::from(*connected);
+        }
     }
 
     let reading = |metric: &str, room: &str, value: u64| json!({ "type": metric, "roomId": room, "timestamp": tick.tick, "value": value });
@@ -87,9 +73,6 @@ mod tests {
     use crate::kernel::fakes::{FakeReadings, FakeSensors, fake_ingest};
 
     const FIXTURE: &str = include_str!("../../../../schemas/fixtures/wifi-observations.json");
-    const A: &str = "aaaaaaaaaaaaaaaa";
-    const B: &str = "bbbbbbbbbbbbbbbb";
-    const C: &str = "cccccccccccccccc";
 
     fn cases(group: &str) -> Vec<Value> {
         let fixture: Value = serde_json::from_str(FIXTURE).expect("fixture parses");
@@ -138,20 +121,17 @@ mod tests {
         }
     }
 
-    fn tick(answered: &[&str], connected: &[(&str, &str, i32)], factor: Option<f64>) -> Vec<u8> {
-        let mut body = json!({
-            "buildingId": "b1",
-            "tick": 1_761_300_000_000u64,
-            "answered": answered,
-            "connected": connected
+    fn tick(connected: &[(&str, u32)], factor: Option<f64>) -> Vec<u8> {
+        let tick = WifiObservations {
+            building_id: "b1".to_owned(),
+            tick: 1_761_300_000_000,
+            connected: connected
                 .iter()
-                .map(|(token, router, signal)| json!({ "token": token, "router": router, "signal": signal }))
-                .collect::<Vec<_>>(),
-        });
-        if let Some(factor) = factor {
-            body["devicesPerPerson"] = json!(factor);
-        }
-        body.to_string().into_bytes()
+                .map(|(router, count)| ((*router).to_owned(), *count))
+                .collect(),
+            devices_per_person: factor,
+        };
+        serde_json::to_vec(&tick).unwrap()
     }
 
     /// What reached the reading store, as (metric, room, value).
@@ -217,27 +197,27 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_phone_two_routers_list_counts_once_in_the_louder_ones_room() {
+    async fn each_routers_count_lands_in_its_room() {
         let h = harness(&[("r1", ROUTER, Some("lobby")), ("r2", ROUTER, Some("hall"))]);
 
-        let body = tick(&["r1", "r2"], &[(A, "r1", -70), (A, "r2", -60)], None);
-        h.observations.accept(&body).await.unwrap();
+        h.observations
+            .accept(&tick(&[("r1", 3), ("r2", 7)], None))
+            .await
+            .unwrap();
 
-        assert_eq!(stored(&h), vec![total("hall", 1.0), total("lobby", 0.0)]);
+        assert_eq!(stored(&h), vec![total("hall", 7.0), total("lobby", 3.0)]);
     }
 
     #[tokio::test]
-    async fn two_routers_in_one_room_count_its_phones_once() {
+    async fn two_routers_in_one_room_add_up() {
         let h = harness(&[("r1", ROUTER, Some("lobby")), ("r2", ROUTER, Some("lobby"))]);
 
-        let body = tick(
-            &["r1", "r2"],
-            &[(A, "r1", -60), (A, "r2", -61), (B, "r2", -50)],
-            None,
-        );
-        h.observations.accept(&body).await.unwrap();
+        h.observations
+            .accept(&tick(&[("r1", 3), ("r2", 7)], None))
+            .await
+            .unwrap();
 
-        assert_eq!(stored(&h), vec![total("lobby", 2.0)]);
+        assert_eq!(stored(&h), vec![total("lobby", 10.0)]);
     }
 
     // A failed router's room was not measured: a zero there would read as a fresh empty room.
@@ -246,7 +226,7 @@ mod tests {
         let h = harness(&[("r1", ROUTER, Some("lobby")), ("r2", ROUTER, Some("hall"))]);
 
         h.observations
-            .accept(&tick(&["r1"], &[], None))
+            .accept(&tick(&[("r1", 0)], None))
             .await
             .unwrap();
 
@@ -254,18 +234,14 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_phone_on_an_outdoor_unknown_or_non_router_sensor_is_not_counted() {
+    async fn an_outdoor_unknown_or_non_router_sensor_is_not_counted() {
         let h = harness(&[
             ("r1", ROUTER, Some("lobby")),
             ("out", ROUTER, None),
             ("t1", "thermometer", Some("hall")),
         ]);
 
-        let body = tick(
-            &["r1", "out"],
-            &[(A, "out", -40), (B, "nowhere", -40), (C, "t1", -40)],
-            None,
-        );
+        let body = tick(&[("r1", 0), ("out", 1), ("nowhere", 1), ("t1", 1)], None);
         h.observations.accept(&body).await.unwrap();
 
         assert_eq!(stored(&h), vec![total("lobby", 0.0)]);
@@ -275,12 +251,10 @@ mod tests {
     async fn a_site_factor_adds_a_people_estimate_rounded_up() {
         let h = harness(&[("r1", ROUTER, Some("lobby")), ("r2", ROUTER, Some("hall"))]);
 
-        let body = tick(
-            &["r1", "r2"],
-            &[(A, "r1", -60), (B, "r1", -60), (C, "r1", -60)],
-            Some(2.5),
-        );
-        h.observations.accept(&body).await.unwrap();
+        h.observations
+            .accept(&tick(&[("r1", 3), ("r2", 0)], Some(2.5)))
+            .await
+            .unwrap();
 
         assert_eq!(
             stored(&h),
@@ -308,15 +282,10 @@ mod tests {
             .expect("a case telemetry produces");
         let readings = pinned["body"]["readings"].as_array().unwrap();
         let room = readings[0]["roomId"].as_str().unwrap();
-        let tokens: Vec<String> = (0..47).map(|n| format!("{n:016x}")).collect();
         let tick: WifiObservations = serde_json::from_value(json!({
             "buildingId": pinned["body"]["buildingId"],
             "tick": readings[0]["timestamp"],
-            "answered": ["r1"],
-            "connected": tokens
-                .iter()
-                .map(|token| json!({ "token": token, "router": "r1", "signal": -60 }))
-                .collect::<Vec<_>>(),
+            "connected": { "r1": 47 },
             "devicesPerPerson": 2.0,
         }))
         .unwrap();
@@ -333,7 +302,7 @@ mod tests {
         let h = harness(&[("r1", ROUTER, Some("lobby"))]);
 
         h.observations
-            .accept(&tick(&["r1"], &[(A, "r1", -60)], None))
+            .accept(&tick(&[("r1", 1)], None))
             .await
             .unwrap();
 
@@ -348,7 +317,7 @@ mod tests {
         let h = harness(&[]);
 
         h.observations
-            .accept(&tick(&["r1"], &[(A, "r1", -60)], None))
+            .accept(&tick(&[("r1", 1)], None))
             .await
             .unwrap();
 
@@ -375,7 +344,7 @@ mod tests {
         ] {
             let h = harness_with(sensors, readings);
 
-            let refused = h.observations.accept(&tick(&["r1"], &[], None)).await;
+            let refused = h.observations.accept(&tick(&[("r1", 0)], None)).await;
 
             assert!(
                 matches!(refused, Err(DomainError::Internal(_))),
@@ -394,11 +363,12 @@ mod tests {
             .iter()
             .map(|(router, room)| (router.as_str(), ROUTER, Some(room.as_str())))
             .collect();
-        let answered: Vec<&str> = ids.iter().map(|(router, _)| router.as_str()).collect();
+        let connected: Vec<(&str, u32)> =
+            ids.iter().map(|(router, _)| (router.as_str(), 0)).collect();
         let h = harness(&sensors);
 
         h.observations
-            .accept(&tick(&answered, &[], None))
+            .accept(&tick(&connected, None))
             .await
             .unwrap();
 

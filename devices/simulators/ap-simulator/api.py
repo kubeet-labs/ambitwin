@@ -22,8 +22,7 @@ from ubus import (
     UBUS_PERMISSION_DENIED,
     envelope,
     error_envelope,
-    hostapd_clients,
-    iwinfo_assoclist,
+    hostapd_status,
 )
 
 logger = logging.getLogger(__name__)
@@ -32,7 +31,7 @@ app = FastAPI(title="AP Simulator (fake OpenWrt routers)")
 
 CONFIG = SimConfig.from_env(os.environ)
 TWIN_URL = os.environ.get("DIGITAL_TWIN_URL", "http://digital-twin:3000")
-HOSTAPD = f"hostapd.{IFACE}"
+STATUS_CALL = {"command": "/usr/sbin/hostapd_cli", "params": ["-i", IFACE, "status"]}
 buildings: dict[str, BuildingWorld] = {}
 
 
@@ -74,17 +73,12 @@ async def ubus_rpc(ap_id: str, request: Request) -> JSONResponse:
     if session_id == NULL_SESSION or not world.check_session(ap_id, session_id):
         return JSONResponse(envelope(request_id, UBUS_PERMISSION_DENIED))
 
-    if obj == HOSTAPD and method == "get_clients":
-        stations = world.clients(ap_id, time.time())
-        return JSONResponse(
-            envelope(request_id, UBUS_OK, hostapd_clients(world.freq(ap_id), stations))
-        )
+    # The one call a router's ACL should allow: any other would list phone addresses.
+    if (obj, method, call_params) != ("file", "exec", STATUS_CALL):
+        return JSONResponse(envelope(request_id, UBUS_PERMISSION_DENIED))
 
-    if obj == "iwinfo" and method == "assoclist" and call_params.get("device") == IFACE:
-        stations = world.clients(ap_id, time.time())
-        return JSONResponse(envelope(request_id, UBUS_OK, iwinfo_assoclist(stations)))
-
-    return JSONResponse(error_envelope(request_id, f"no such object/method on {ap_id}"))
+    status = hostapd_status(IFACE, world.connected(ap_id, time.time()))
+    return JSONResponse(envelope(request_id, UBUS_OK, status))
 
 
 @app.post("/control/start")

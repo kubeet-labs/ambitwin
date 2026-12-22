@@ -17,7 +17,7 @@ OBSERVATIONS_URL = f"{TELEMETRY_URL}/observations"
 STAFF = gateway_claims_headers(role="business_staff")
 
 
-def collector_tick(building_id: str, rows: list[tuple[str, str, int]], answered: list[str]) -> dict:
+def collector_tick(building_id: str, connected: dict[str, int]) -> dict:
     """One tick, shaped like `observations.observations_batch`.
 
     Written out, not imported: importing it would assert the producer agrees with itself.
@@ -25,10 +25,7 @@ def collector_tick(building_id: str, rows: list[tuple[str, str, int]], answered:
     return {
         "buildingId": building_id,
         "tick": int(time.time() * 1000),
-        "answered": answered,
-        "connected": [
-            {"token": token, "router": router, "signal": signal} for token, router, signal in rows
-        ],
+        "connected": connected,
         "devicesPerPerson": DEVICES_PER_PERSON,
     }
 
@@ -61,18 +58,14 @@ def routers() -> tuple[str, dict[str, str]]:
 def test_a_tick_is_counted_per_room(routers: tuple[str, dict[str, str]]):
     """Reads back per room: proof the counts reached Postgres, not just that the tick was accepted."""
     building_id, by_room = routers
-    ground, first, atrium = by_room["ground-floor"], by_room["first-floor"], by_room["atrium"]
-    rows = [(f"{phone_number:016x}", ground, -60) for phone_number in range(3)]
-    rows += [(f"{phone_number:016x}", first, -60) for phone_number in range(3, 9)]
-    # Heard by two routers: one phone, counted in the louder one's room.
-    rows += [("ffffffffffffffff", ground, -80), ("ffffffffffffffff", first, -50)]
-    tick = collector_tick(building_id, rows, [ground, first, atrium])
+    counts = {"ground-floor": 3, "first-floor": 7, "atrium": 0}
+    tick = collector_tick(building_id, {by_room[room]: n for room, n in counts.items()})
 
     with httpx.Client(timeout=10.0) as client:
         response = telemetry.post_reading(client, tick, OBSERVATIONS_URL)
         assert response.status_code == 202, response.text
 
-        for room, expected in {"ground-floor": 3, "first-floor": 7, "atrium": 0}.items():
+        for room, expected in counts.items():
             stored = telemetry.latest(client, "total_device_count", building_id, room)
             assert stored["value"] == expected, room
 
@@ -83,8 +76,8 @@ def test_a_tick_is_counted_per_room(routers: tuple[str, dict[str, str]]):
 def test_a_tick_carrying_a_mac_is_refused(routers: tuple[str, dict[str, str]]):
     """Guards the test above: without it, it would pass against a telemetry that accepted anything."""
     building_id, by_room = routers
-    tick = collector_tick(building_id, [("ffffffffffffffff", by_room["atrium"], -60)], [])
-    tick["connected"][0]["mac"] = "aa:bb:cc:00:00:01"
+    tick = collector_tick(building_id, {by_room["atrium"]: 1})
+    tick["mac"] = "aa:bb:cc:00:00:01"
 
     with httpx.Client(timeout=10.0) as client:
         response = telemetry.post_reading(client, tick, OBSERVATIONS_URL)

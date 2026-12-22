@@ -24,7 +24,6 @@ if TYPE_CHECKING:
     from app.config import Site
 
 COLLECTOR_PATH = "/collector"
-IWINFO_DRIVER = "openwrt-iwinfo"
 _ROUTER_KEYS = {"sensorId", "roomId", "driver", "endpoint"}
 
 
@@ -117,7 +116,6 @@ def _access_point(router: dict[str, str], site: Site) -> AccessPoint | None:
             "username": login.username,
             "password": login.password,
             "ifaces": login.ifaces,
-            "reader": "iwinfo" if router.get("driver") == IWINFO_DRIVER else "hostapd",
         }
     )
 

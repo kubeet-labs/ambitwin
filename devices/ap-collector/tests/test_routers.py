@@ -36,19 +36,18 @@ def test_every_answer_the_fixture_rejects_is_refused(case):
         parse_answer(case["body"])
 
 
-def test_each_router_becomes_an_ap_in_its_room_read_as_its_driver_says():
-    (aula, iwinfo) = buildings_from(
+def test_each_reachable_router_becomes_an_ap_of_its_building():
+    (aula, other) = buildings_from(
         _answer("two buildings, one router without driver or endpoint"), SITE
     )
     ap = aula.ap[0]
-    assert (aula.name, ap.name, ap.url, ap.reader) == (
+    assert (aula.name, ap.name, ap.url) == (
         "bldg-3f2b4c5d",
         "e6f70819-2a3b-4c4d-8e5f-60718293a4b5",
         "http://10.0.4.12/ubus",
-        "hostapd",
     )
     assert (ap.username, ap.password, ap.ifaces) == ("collector", "secret", ("wlan0",))
-    assert iwinfo.ap[0].reader == "iwinfo"
+    assert other.name == "bldg-9a8b7c6d"
 
 
 def test_a_router_without_an_endpoint_is_skipped_unless_the_site_has_a_template():

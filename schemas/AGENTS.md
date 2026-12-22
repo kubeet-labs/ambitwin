@@ -134,12 +134,11 @@ The building-registration handshake and the Wi-Fi observation tick. Consumers: d
   it (thresholds sync over HTTP). Deleting the field breaks the read side for no gain.
 - **`WifiObservations`**: one building tick, built by ap-collector in Python
   (`app/observations.py`, bound by `tests/test_observations_contract.py`), checked and counted per
-  router room by telemetry, then dropped. Tokens, never MACs; no coordinates.
+  router room by telemetry, then dropped. A number per router, nothing about a single phone.
   `devicesPerPerson` is optional.
 - **The schema's rules live in Rust once**: `deny_unknown_fields` refuses extra fields, and
-  `WifiObservations::problems()` names the rest (token pattern, signal range, a router answering
-  twice, `devicesPerPerson` not above 0, `MAX_CONNECTED`). `wifi_observations_conformance.rs` asserts every
-  `rejected` case fails one or the other. The limit keeps a tick under telemetry's 1 MiB body.
+  `WifiObservations::problems()` names the rest (an empty router id, `devicesPerPerson` not above 0).
+  `wifi_observations_conformance.rs` asserts every `rejected` case fails one or the other.
 
 ## notification-schema
 

@@ -74,10 +74,10 @@ changing the scheme breaks both sides at once, by design. The Go services' inter
 
 **A Wi-Fi tick is checked, counted, then dropped.** `POST /telemetry/observations` parses
 `twin_schema::WifiObservations`, refuses unknown fields and anything `problems()` names (`400`,
-nothing stored), then counts phones per router room into `total_device_count` /
-`ratio_device_count` through `Ingest` (one phone once, in its loudest router's room; an answered
-empty room is `0`, an unanswered one reports nothing). Same signature check as ingest. The tick
-goes no further: only the counts are stored or published, never a token.
+nothing stored), then adds the routers' counts up per room into `total_device_count` /
+`ratio_device_count` through `Ingest` (a router that answered with nobody connected is `0`, one that
+failed is absent and reports nothing). Same signature check as ingest. No phone identity arrives, so
+a phone still listed by the router it left counts twice until that router drops it.
 
 **Room thresholds are written as a batch.** `PATCH /thresholds/{sensorType}/buildings/{id}/rooms`
 takes `{roomId: {"max": n}}` and validates every entry before writing any, so one bad end rejects

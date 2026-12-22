@@ -6,9 +6,8 @@ import os
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-READERS = ("hostapd", "iwinfo")
 DEFAULT_POLL_INTERVAL = 10
-"""One tick per poll, and digital-twin moves a dot once per tick."""
+"""One tick per poll."""
 DEFAULT_REQUEST_TIMEOUT = 5
 """Must stay <= DEFAULT_POLL_INTERVAL -- see Config._validate."""
 DEFAULT_DEVICES_PER_PERSON = 2.5
@@ -67,14 +66,12 @@ class AccessPoint:
         username="",
         password="",
         ifaces=(),
-        reader="hostapd",
     ):
         self.name = name
         self.url = url
         self.username = username
         self.password = password
         self.ifaces = ifaces
-        self.reader = reader
 
     @classmethod
     def from_json(cls, data: dict) -> AccessPoint:
@@ -89,8 +86,6 @@ class AccessPoint:
                 raise ValueError(f"ap: {field} must be a non-empty string")
         if not self.ifaces or not all(isinstance(i, str) and i for i in self.ifaces):
             raise ValueError(f"ap[{self.name}]: ifaces must be a non-empty list of interface names")
-        if self.reader not in READERS:
-            raise ValueError(f"ap[{self.name}]: reader must be one of {READERS}")
 
 
 class Building:

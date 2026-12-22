@@ -1,6 +1,7 @@
 import time
+from collections import Counter
 
-from building import BuildingWorld, Station, next_association
+from building import BuildingWorld, next_association
 from config import SimConfig
 from geometry import Layout, Point, Room
 
@@ -21,12 +22,13 @@ def _world(rooms_with_routers: str = "abcd", **config) -> BuildingWorld:
     return BuildingWorld("b1", layout, SimConfig(**config))
 
 
-def _listed(world: BuildingWorld, now: float) -> dict[str, list[tuple[str, Station]]]:
-    out: dict[str, list[tuple[str, Station]]] = {}
-    for ap in world.aps:
-        for station in world.clients(ap, now):
-            out.setdefault(station.mac, []).append((ap, station))
-    return out
+def _counted(world: BuildingWorld, now: float) -> dict[str, int]:
+    return {ap: world.connected(ap, now) for ap in world.aps}
+
+
+def _associated(world: BuildingWorld, now: float) -> Counter[str]:
+    phones = world.ground_truth(now)["phones"]
+    return Counter(p["associatedTo"] for p in phones if p["associatedTo"])
 
 
 def test_a_phone_joins_the_loudest_router_and_sticks_until_its_link_degrades():
@@ -39,53 +41,30 @@ def test_a_phone_joins_the_loudest_router_and_sticks_until_its_link_degrades():
     assert next_association("a", {"a": -90.0, "b": -60.0}, cfg) is None
 
 
-def test_a_router_lists_only_the_phones_associated_to_it():
-    world = _world()
+def test_a_router_counts_exactly_its_phones_when_departed_ones_expire_at_once():
+    world = _world(ap_max_inactivity_s=0.0)
     for now in (NOON, NOON + 300, NOON + 900):
-        listed = _listed(world, now)
-        assert all(sum(not s.stale for _, s in rows) <= 1 for rows in listed.values())
-        present = [p["mac"] for p in world.ground_truth(now)["phones"] if p["present"]]
-        active = {mac for mac, rows in listed.items() if any(not s.stale for _, s in rows)}
-        assert present and len(active) >= 0.9 * len(present)
+        associated = _associated(world, now)
+        assert _counted(world, now) == {ap: associated[ap] for ap in world.aps}
+        present = [p for p in world.ground_truth(now)["phones"] if p["present"]]
+        assert present and associated.total() >= 0.9 * len(present)
 
 
-def test_a_roam_leaves_a_stale_entry_with_frozen_readings_until_inactivity_expires():
+def test_a_phone_that_left_a_router_is_still_counted_until_inactivity_expires():
     world = _world()
-    cfg = world.config
-    for minute in range(240):
-        now = NOON + 60 * minute
-        stale = [(ap, s) for ap in world.aps for s in world.clients(ap, now) if s.stale]
-        later = {(ap, s.mac): s for ap in world.aps for s in world.clients(ap, now + 60)}
-        kept = [(ap, s, later[(ap, s.mac)]) for ap, s in stale if (ap, s.mac) in later]
-        kept = [(ap, s, nxt) for ap, s, nxt in kept if nxt.stale]
-        if kept:
-            break
-    else:
-        raise AssertionError("no phone ever roamed")
-    ap, before, after = kept[0]
-    assert (after.signal, after.rx_packets, after.tx_packets) == (
-        before.signal,
-        before.rx_packets,
-        before.tx_packets,
-    )
-    assert abs(after.inactive_ms - before.inactive_ms - 60_000) <= 1
-    expired = now + cfg.ap_max_inactivity_s + cfg.assoc_step_s
-    assert all(s.mac != before.mac or not s.stale for s in world.clients(ap, expired))
+    limit = world.config.ap_max_inactivity_s
+    extra = [
+        sum(_counted(world, now).values()) - _associated(world, now).total()
+        for now in (NOON + 60 * minute for minute in range(240))
+    ]
+    assert min(extra) >= 0 and max(extra) > 0
+    emptied = _at(23, 59)
+    assert sum(_counted(world, emptied + limit).values()) == 0
 
 
 def test_the_building_is_empty_at_night():
     world = _world()
-    assert not any(world.clients(ap, _at(3)) for ap in world.aps)
-
-
-def test_a_phone_that_left_is_still_listed_for_a_while_like_a_real_station_table():
-    world = _world()
-    for minute in range(0, 6 * 60, 2):
-        now = _at(15) + 60 * minute
-        gone = {p["mac"] for p in world.ground_truth(now)["phones"] if not p["present"]}
-        if gone & set(_listed(world, now)):
-            return
-    raise AssertionError("no departed phone was ever still listed")
+    assert not any(_counted(world, _at(3)).values())
 
 
 def test_one_building_always_gets_the_same_people_in_the_same_places():

@@ -31,7 +31,7 @@ def _fake_ubus_urlopen(request, timeout=None):
         payload = {
             "jsonrpc": "2.0",
             "id": 1,
-            "result": [0, {"clients": {"aa:bb:cc:00:00:01": {"signal": -60}}}],
+            "result": [0, {"code": 0, "stdout": "bss[0]=wlan0\nnum_sta[0]=12\n"}],
         }
     return _FakeResponse(json.dumps(payload).encode())
 
@@ -88,7 +88,7 @@ def _telemetry(monkeypatch):
     monkeypatch.setenv("TELEMETRY_SERVICE_SECRET", "x" * 32)
 
 
-def test_main_dry_run_once_prints_one_tick_summary(tmp_path, monkeypatch, capsys):
+def test_main_dry_run_once_prints_the_tick_it_would_post(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr("urllib.request.urlopen", _make_fake_urlopen([]))
     _telemetry(monkeypatch)
     config_path = _write_config(tmp_path)
@@ -96,8 +96,8 @@ def test_main_dry_run_once_prints_one_tick_summary(tmp_path, monkeypatch, capsys
     exit_code = main(["--config", config_path, "--once", "--dry-run"])
 
     assert exit_code == 0
-    # Counts only: a token stream in a log would follow each phone.
-    assert json.loads(capsys.readouterr().out) == {"building": "b1", "answered": 1, "connected": 1}
+    printed = json.loads(capsys.readouterr().out)
+    assert (printed["buildingId"], printed["connected"]) == ("b1", {"ap-a": 12})
 
 
 def test_main_without_dry_run_posts_a_signed_wifi_tick(tmp_path, monkeypatch):
@@ -118,13 +118,9 @@ def test_main_without_dry_run_posts_a_signed_wifi_tick(tmp_path, monkeypatch):
     body = json.loads(request.data)
     assert body["buildingId"] == "b1"
     assert isinstance(body["tick"], int)
-    assert body["answered"] == ["ap-a"]
-    (row,) = body["connected"]
-    assert (row["router"], row["signal"]) == ("ap-a", -60)
-    assert len(row["token"]) == 16
+    assert body["connected"] == {"ap-a": 12}
     # No devicesPerPerson in this config, so telemetry makes no people estimate.
     assert "devicesPerPerson" not in body
-    assert b"aa:bb:cc:00:00:01" not in request.data
 
 
 def test_main_sends_the_sites_conversion_factor_with_the_tick(tmp_path, monkeypatch):
@@ -190,7 +186,7 @@ def test_main_with_a_building_key_reads_and_posts_for_that_building_only(tmp_pat
 
 
 def test_main_reports_a_building_whose_routers_do_not_answer_as_unheard(tmp_path, monkeypatch):
-    """An empty `answered` tells telemetry nothing was measured, so no room reads a fresh 0."""
+    """An empty `connected` tells telemetry nothing was measured, so no room reads a fresh 0."""
     posted = []
 
     def fake(request, timeout=None):
@@ -210,7 +206,7 @@ def test_main_reports_a_building_whose_routers_do_not_answer_as_unheard(tmp_path
 
     assert exit_code == 0
     (tick,) = posted
-    assert (tick["answered"], tick["connected"]) == ([], [])
+    assert tick["connected"] == {}
 
 
 def test_main_starts_with_no_building_when_telemetry_is_unreachable(tmp_path, monkeypatch, capsys):

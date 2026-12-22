@@ -104,13 +104,26 @@ def test_a_router_in_a_room_twin_does_not_know_is_not_simulated(monkeypatch):
     assert _login(client, ROUTERS["sensors"][1]["sensorId"]) == 404
 
 
-def test_every_router_answers_both_hostapd_and_iwinfo(client):
+def test_a_router_answers_its_count(client):
     client.post("/control/start", json=ROUTERS)
-    token = _token(client, ROUTER)
-    _, hostapd = _call(client, ROUTER, [token, "hostapd.wlan0", "get_clients", {}])
-    _, iwinfo = _call(client, ROUTER, [token, "iwinfo", "assoclist", {"device": "wlan0"}])
-    assert set(hostapd["result"][1]) == {"freq", "clients"}
-    assert isinstance(iwinfo["result"][1]["results"], list)
+    _, answer = _call(client, ROUTER, [_token(client, ROUTER), "file", "exec", api.STATUS_CALL])
+    status, payload = answer["result"]
+    assert status == 0
+    assert "num_sta[0]=" in payload["stdout"]
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        ["hostapd.wlan0", "get_clients", {}],
+        ["iwinfo", "assoclist", {"device": "wlan0"}],
+        ["file", "exec", {"command": "/usr/sbin/hostapd_cli", "params": ["all_sta"]}],
+    ],
+)
+def test_a_router_refuses_every_call_that_lists_phones(client, call):
+    client.post("/control/start", json=ROUTERS)
+    _, answer = _call(client, ROUTER, [_token(client, ROUTER), *call])
+    assert answer["result"] == [6]
 
 
 def test_a_killed_router_is_unreachable_until_revived(client):

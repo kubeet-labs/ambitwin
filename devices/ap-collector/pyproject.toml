@@ -1,7 +1,7 @@
 [project]
 name = "ap-collector"
 version = "0.1.0"
-description = "On-premises collector: reads the Wi-Fi stations on each router and posts tokenised observations to Ambitwin."
+description = "On-premises collector: reads how many phones each router serves and posts the counts to Ambitwin."
 requires-python = ">=3.12"
 dependencies = []
 
