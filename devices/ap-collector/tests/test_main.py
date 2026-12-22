@@ -70,27 +70,12 @@ def _make_fake_urlopen(posted, building_names=("b1",)):
     return fake
 
 
-class _Subscription:
-    def __init__(self, lines: list[bytes]):
-        self._lines = lines
-
-    def __iter__(self):
-        return iter(self._lines)
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *exc):
-        return False
-
-
-def _write_config(tmp_path, devices_per_person=None, subscribe_probes=False):
+def _write_config(tmp_path, devices_per_person=None):
     data = {
         "pollIntervalS": 5,
         "requestTimeoutS": 3,
         "useDevicesPerPerson": devices_per_person is not None,
         "devicesPerPerson": devices_per_person,
-        "subscribeProbes": subscribe_probes,
         "ubus": {"username": "collector", "password": "collector"},
     }
     path = tmp_path / "collector.json"
@@ -111,36 +96,8 @@ def test_main_dry_run_once_prints_one_tick_summary(tmp_path, monkeypatch, capsys
     exit_code = main(["--config", config_path, "--once", "--dry-run"])
 
     assert exit_code == 0
-    summary = json.loads(capsys.readouterr().out)
-    assert summary["building"] == "b1"
-    assert summary["answered"] == 1
-    assert summary["connected"] == 1
-
-
-def test_main_dry_run_with_probes_counts_bursts_and_never_prints_a_mac(
-    tmp_path, monkeypatch, capsys
-):
-    probe = b'data: {"address":"02:aa:bb:cc:dd:ee","signal":-70}\n'
-    base = _make_fake_urlopen([])
-
-    def fake(request, timeout=None):
-        if "/subscribe/" in request.full_url:
-            return _Subscription([b"event: probe\n", probe, b"\n"])
-        return base(request, timeout)
-
-    monkeypatch.setattr("urllib.request.urlopen", fake)
-    _telemetry(monkeypatch)
-    config_path = _write_config(tmp_path, subscribe_probes=True)
-
-    exit_code = main(["--config", config_path, "--once", "--dry-run"])
-
-    out = capsys.readouterr().out
-    assert exit_code == 0
-    bursts = json.loads(out)["bursts"]
-    assert set(bursts["perRouter"]) <= {"ap-a"}
-    assert set(bursts["byRoutersHeard"]) <= {"1"}
-    assert set(bursts) == {"perRouter", "byRoutersHeard", "fromConnected"}
-    assert "02:aa:bb:cc:dd:ee" not in out
+    # Counts only: a token stream in a log would follow each phone.
+    assert json.loads(capsys.readouterr().out) == {"building": "b1", "answered": 1, "connected": 1}
 
 
 def test_main_without_dry_run_posts_a_signed_wifi_tick(tmp_path, monkeypatch):
@@ -165,7 +122,6 @@ def test_main_without_dry_run_posts_a_signed_wifi_tick(tmp_path, monkeypatch):
     (row,) = body["connected"]
     assert (row["router"], row["signal"]) == ("ap-a", -60)
     assert len(row["token"]) == 16
-    assert body["bursts"] == []
     # No devicesPerPerson in this config, so telemetry makes no people estimate.
     assert "devicesPerPerson" not in body
     assert b"aa:bb:cc:00:00:01" not in request.data
@@ -282,10 +238,3 @@ def test_the_router_list_is_refreshed_every_sync_interval():
         on_tick({})
 
     assert calls == ["tick", "tick", "sync", "tick", "tick", "sync"]
-
-
-def test_main_replay_is_not_implemented_yet(tmp_path, capsys):
-    exit_code = main(["--config", "unused.json", "--replay", "survey.csv"])
-
-    assert exit_code == 2
-    assert "isn't implemented yet" in capsys.readouterr().err

@@ -19,16 +19,14 @@ restructuring. Every source file must be classified as core or shell; there is n
 ## Invariants
 
 **Relay decides, it does not reshape.** `get_telemetry_delivery_plan` /
-`get_notification_delivery_plan` / `get_devices_delivery_plan` return a `Delivery` (room + payload); the bytes received
+`get_notification_delivery_plan` return a `Delivery` (room + payload); the bytes received
 from Redis are relayed opaquely. Malformed input is skipped, never partially delivered.
 A notification is routed only if it parses as `notification_schema::Notification`; the
-channel is `notification_schema::NOTIFICATIONS_CHANNEL`, never a literal. Devices on
-`twin_schema::DEVICES_CHANNEL_PATTERN` are routed only if they parse as `twin_schema::Devices`
-naming the channel's building, and go out as the `devices` event.
+channel is `notification_schema::NOTIFICATIONS_CHANNEL`, never a literal.
 
 **Room names are built only in `core/rooms.rs`** (`room_for_building`, `room_for_domain`),
-test-enforced. The building id of a channel comes from the schema crates
-(`building_of_filtered_channel`, `building_of_devices_channel`), never parsed here.
+test-enforced. The building id of a channel comes from the schema crate
+(`building_of_filtered_channel`), never parsed here.
 
 **Subscription ack fields are built only in `core/subscription.rs`**, test-enforced — the
 browser's contract lives in one file.

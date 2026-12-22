@@ -8,11 +8,10 @@ use telemetry::adapters::driven::redis_fanout::RedisFanout;
 use telemetry::adapters::driven::simulators::HttpSimulators;
 use telemetry::adapters::driven::threshold_cache::CachedThresholds;
 use telemetry::adapters::driven::twin_directory::TwinDirectory;
-use telemetry::adapters::driving::{kafka_consumer, occupancy_consumer};
+use telemetry::adapters::driving::kafka_consumer;
 use telemetry::adapters::health::probe_exit_code;
 use telemetry::adapters::ingest_auth::DeviceKeys;
 use telemetry::kernel::devices::DeviceCatalog;
-use telemetry::kernel::occupancy::Occupancy;
 use telemetry::kernel::ports::{BuildingStore, SensorStore};
 use telemetry::kernel::registry::PluginRegistry;
 use telemetry::kernel::simulation::Simulation;
@@ -93,8 +92,7 @@ async fn main() -> anyhow::Result<()> {
         buildings,
         fanout: Arc::new(RedisFanout::connect(&redis_url).await?),
         alerts: kafka.clone(),
-        registration_events: kafka.clone(),
-        observation_events: kafka,
+        registration_events: kafka,
         directory: Arc::new(TwinDirectory::new(twin_url)),
         dispatch: Arc::new(HttpDispatch::from_json(pool.clone(), BINDINGS)?),
         clock: Arc::new(SystemClock),
@@ -106,12 +104,6 @@ async fn main() -> anyhow::Result<()> {
         &brokers,
         kafka_consumer::GROUP_ID,
         state.registration.clone(),
-    );
-    occupancy_consumer::spawn(
-        &brokers,
-        Arc::new(Occupancy {
-            ingest: state.ingest.clone(),
-        }),
     );
 
     let listener = tokio::net::TcpListener::bind(format!("0.0.0.0:{port}")).await?;

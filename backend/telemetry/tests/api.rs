@@ -751,11 +751,7 @@ async fn a_router_is_registered_as_one_device() {
 #[tokio::test]
 async fn a_metric_the_router_produces_is_not_a_sensor_type() {
     let app = sensor_app("sensormetric").await;
-    for metric in [
-        "total_device_count",
-        "ratio_device_count",
-        "estimated_occupancy",
-    ] {
+    for metric in ["total_device_count", "ratio_device_count"] {
         let (status, body) = app
             .send_json(
                 "POST",
@@ -977,11 +973,7 @@ async fn the_device_catalog_lists_each_kind_with_the_metrics_it_reports() {
     assert_eq!(router["label"], "Router");
     assert_eq!(
         router["metrics"],
-        json!([
-            "total_device_count",
-            "ratio_device_count",
-            "estimated_occupancy"
-        ])
+        json!(["total_device_count", "ratio_device_count"])
     );
     assert!(devices.iter().all(|d| d["kind"] != "total_device_count"));
 }
@@ -1108,9 +1100,8 @@ fn wifi_ticks(group: &str) -> Vec<serde_json::Value> {
     fixture[group].as_array().unwrap().clone()
 }
 
-// Digital-twin reads the topic, not this service: the bytes there must be the collector's own.
 #[tokio::test]
-async fn every_wifi_tick_the_fixture_pins_is_published_as_received() {
+async fn every_wifi_tick_the_fixture_pins_is_accepted() {
     let app = test_app(fresh_db("observations_ok").await, vec!["eng"]).await;
 
     for case in wifi_ticks("cases") {
@@ -1118,18 +1109,11 @@ async fn every_wifi_tick_the_fixture_pins_is_published_as_received() {
         let (status, body) = app.observe_with(INGEST_SECRET, &raw).await;
 
         assert_eq!(status, StatusCode::ACCEPTED, "{}: {body}", case["name"]);
-        let building = case["body"]["buildingId"].as_str().unwrap().to_owned();
-        assert_eq!(
-            app.observations.published.lock().unwrap().pop(),
-            Some((building, raw.into_bytes())),
-            "{}",
-            case["name"]
-        );
     }
 }
 
 #[tokio::test]
-async fn every_wifi_tick_the_fixture_marks_invalid_is_refused_and_not_published() {
+async fn every_wifi_tick_the_fixture_marks_invalid_is_refused() {
     let app = test_app(fresh_db("observations_bad").await, vec!["eng"]).await;
 
     for case in wifi_ticks("rejected") {
@@ -1145,7 +1129,6 @@ async fn every_wifi_tick_the_fixture_marks_invalid_is_refused_and_not_published(
             case["reason"]
         );
     }
-    assert!(app.observations.published.lock().unwrap().is_empty());
 }
 
 #[tokio::test]
@@ -1167,7 +1150,6 @@ async fn a_wifi_tick_unsigned_or_signed_for_another_building_is_unauthorized() {
     assert_eq!(own, StatusCode::ACCEPTED);
     assert_eq!(other, StatusCode::UNAUTHORIZED);
     assert_eq!(unsigned, StatusCode::UNAUTHORIZED);
-    assert_eq!(app.observations.published.lock().unwrap().len(), 1);
 }
 
 // The collector no longer counts: a phone two routers list is one phone, in the louder one's room.
@@ -1204,7 +1186,6 @@ async fn a_wifi_tick_counts_each_rooms_phones_once() {
             { "token": "bbbbbbbbbbbbbbbb", "router": id("hall"), "signal": -65 },
             { "token": "cccccccccccccccc", "router": id("lab"), "signal": -66 },
         ],
-        "bursts": [],
         "devicesPerPerson": 1.4,
     });
 

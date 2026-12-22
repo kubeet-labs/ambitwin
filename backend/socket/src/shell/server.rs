@@ -11,16 +11,13 @@ use socketioxide::handler::ConnectHandler;
 use tokio::net::TcpListener;
 use tower_http::cors::CorsLayer;
 
-use crate::core::relay::{
-    Delivery, get_devices_delivery_plan, get_notification_delivery_plan,
-    get_telemetry_delivery_plan,
-};
+use crate::core::relay::{Delivery, get_notification_delivery_plan, get_telemetry_delivery_plan};
 use crate::core::session::{lifetime_for, sweep_interval};
 use crate::shell::handlers::{ConnectedAt, authenticate, deliver, on_connect};
 use crate::shell::metrics::{
-    self, CHANNEL_DEVICES, CHANNEL_NOTIFICATIONS, CHANNEL_TELEMETRY, DEVICES_RELAYED_TOTAL,
-    NOTIFICATIONS_RELAYED_TOTAL, RELAY_MESSAGES_SKIPPED_TOTAL, RELAY_PAYLOAD_BYTES_TOTAL,
-    SOCKETS_EXPIRED_TOTAL, TELEMETRY_RELAYED_TOTAL, gather,
+    self, CHANNEL_NOTIFICATIONS, CHANNEL_TELEMETRY, NOTIFICATIONS_RELAYED_TOTAL,
+    RELAY_MESSAGES_SKIPPED_TOTAL, RELAY_PAYLOAD_BYTES_TOTAL, SOCKETS_EXPIRED_TOTAL,
+    TELEMETRY_RELAYED_TOTAL, gather,
 };
 use crate::shell::twin::BuildingDomains;
 
@@ -172,9 +169,6 @@ fn route(
             &NOTIFICATIONS_RELAYED_TOTAL,
             delivery,
         )
-    } else if channel.starts_with(twin_schema::DEVICES_CHANNEL_PREFIX) {
-        let delivery = get_devices_delivery_plan(channel, payload);
-        ("devices", CHANNEL_DEVICES, &DEVICES_RELAYED_TOTAL, delivery)
     } else {
         let delivery = get_telemetry_delivery_plan(channel, payload);
         (
@@ -193,9 +187,6 @@ async fn connect_pubsub(url: &str) -> redis::RedisResult<redis::aio::PubSub> {
         .await?;
     pubsub
         .psubscribe(telemetry_schema::FILTERED_CHANNEL_PATTERN)
-        .await?;
-    pubsub
-        .psubscribe(twin_schema::DEVICES_CHANNEL_PATTERN)
         .await?;
     Ok(pubsub)
 }

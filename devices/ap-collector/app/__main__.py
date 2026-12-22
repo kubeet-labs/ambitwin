@@ -4,24 +4,19 @@ import argparse
 import json
 import sys
 import time
-from collections import Counter
 from typing import TYPE_CHECKING, Any
 
-from app.bursts import Bursts
 from app.collector import build_sessions, run, sync_state
 from app.config import Config
 from app.ingest import IngestError, post_observations
 from app.observations import observations_batch
-from app.probes import ProbeHub, ProbeListener
 from app.routers import SyncError, buildings_from, fetch_routers
 from app.tokens import Tokens
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from app.bursts import Burst
     from app.collector import TickResult
-    from app.probes import Probe
 
 Batches = dict[str, dict[str, Any]]
 
@@ -35,17 +30,10 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="print a summary of each tick instead of posting it to telemetry",
     )
-    parser.add_argument(
-        "--replay",
-        metavar="CSV",
-        help="replay a phase-2 survey CSV instead of polling live APs (not implemented yet)",
-    )
     return parser.parse_args(argv)
 
 
-def _make_batches(
-    config: Config, bursts: Callable[[str], list[Burst]]
-) -> Callable[[dict[str, TickResult]], Batches]:
+def _make_batches(config: Config) -> Callable[[dict[str, TickResult]], Batches]:
     """Each building's tick body, every address swapped for a token.
 
     One token table per building for the whole run: a phone keeps its token across ticks.
@@ -59,9 +47,8 @@ def _make_batches(
         built: Batches = {}
         for building, (answered, rows) in results.items():
             table = tokens.setdefault(building, Tokens())
-            sightings, scans = table.observe(rows, bursts(building))
             built[building] = observations_batch(
-                building, now_ms, sorted(answered), sightings, scans, config.devices_per_person
+                building, now_ms, sorted(answered), table.observe(rows), config.devices_per_person
             )
         return built
 
@@ -70,19 +57,10 @@ def _make_batches(
 
 def _summary(batch: dict[str, Any]) -> dict[str, Any]:
     """What a dry run prints: counts only, so no token stream reaches stdout or a log."""
-    connected = {row["token"] for row in batch["connected"]}
-    bursts = batch["bursts"]
-    per_router = Counter(router for burst in bursts for router in burst["heard"])
-    by_routers_heard = Counter(str(len(burst["heard"])) for burst in bursts)
     return {
         "building": batch["buildingId"],
         "answered": len(batch["answered"]),
-        "connected": len(connected),
-        "bursts": {
-            "perRouter": dict(sorted(per_router.items())),
-            "byRoutersHeard": dict(sorted(by_routers_heard.items())),
-            "fromConnected": sum(burst["token"] in connected for burst in bursts),
-        },
+        "connected": len({row["token"] for row in batch["connected"]}),
     }
 
 
@@ -143,25 +121,12 @@ def _refreshing(
 def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
 
-    if args.replay:
-        print(
-            "--replay isn't implemented yet: a phase-2 CSV has no per-tick record of whether "
-            "an AP answered at all, only rows for MACs it actually heard, so replaying it "
-            "needs a decision on how to derive each tick's `answered` routers from that.",
-            file=sys.stderr,
-        )
-        return 2
-
     config = Config([])
     config.load_from_config_file(args.config)
     # Even a dry run reads its routers from telemetry: there is no other list.
     config.load_env()
-    hub = ProbeHub(ProbeListener) if config.subscribe_probes else None
 
-    def drain(building: str) -> list[Probe]:
-        return hub.drain(building) if hub is not None else []
-
-    batches = _make_batches(config, Bursts(drain).take)
+    batches = _make_batches(config)
     on_tick = _make_print_tick(batches) if args.dry_run else _make_post_tick(config, batches)
     sessions_by_building = build_sessions(config, timeout=config.default_timeout)
 
@@ -181,22 +146,16 @@ def main(argv: list[str] | None = None) -> int:
             found += answer["buildings"]
         config.buildings = buildings_from({"buildings": found}, config.site)
         sync_state(config, sessions_by_building, config.default_timeout)
-        if hub is not None:
-            hub.sync(config.buildings)
 
     refresh()
     every = max(1, round(config.sync_interval / config.poll_interval))
-    try:
-        run(
-            config,
-            sessions_by_building,
-            interval_s=config.poll_interval,
-            on_tick=_refreshing(on_tick, refresh, every),
-            max_ticks=1 if args.once else None,
-        )
-    finally:
-        if hub is not None:
-            hub.stop()
+    run(
+        config,
+        sessions_by_building,
+        interval_s=config.poll_interval,
+        on_tick=_refreshing(on_tick, refresh, every),
+        max_ticks=1 if args.once else None,
+    )
     return 0
 
 

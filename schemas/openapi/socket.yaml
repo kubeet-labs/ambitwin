@@ -21,7 +21,6 @@ info:
     |---|---|---|
     | `notification` | `domain:<domainName>` | connecting |
     | `telemetry` | `building:<buildingId>` | `subscribe_building` |
-    | `devices` | `building:<buildingId>` | `subscribe_building` |
 
     **Relayed, not rebuilt.** The bytes from Redis are sent on unchanged. A message that does not
     parse is skipped, never half-delivered.
@@ -30,7 +29,6 @@ info:
     |---|---|
     | `notifications` | `notification` |
     | `telemetry:filtered:<buildingId>` | `telemetry` |
-    | `twin:devices:<buildingId>` | `devices` |
 
 defaultContentType: application/json
 
@@ -62,17 +60,6 @@ channels:
     messages:
       telemetry:
         $ref: '#/components/messages/Telemetry'
-
-  devices:
-    address: devices
-    title: devices event
-    description: |
-      digital-twin's estimated phones in one building for one Wi-Fi tick, sent to
-      `building:<buildingId>`. Relayed only if it names the same building as its Redis channel.
-      An empty `devices` list means "clear the building".
-    messages:
-      devices:
-        $ref: '#/components/messages/Devices'
 
   subscribe_building:
     address: subscribe_building
@@ -114,14 +101,6 @@ operations:
     summary: Deliver a building tick to the sockets watching that building.
     messages:
       - $ref: '#/channels/telemetry/messages/telemetry'
-
-  sendDevices:
-    action: send
-    channel:
-      $ref: '#/channels/devices'
-    summary: Deliver estimated phone positions to the sockets watching that building.
-    messages:
-      - $ref: '#/channels/devices/messages/devices'
 
   receiveSubscribeBuilding:
     action: receive
@@ -191,19 +170,6 @@ components:
             readings:
               - { type: temperature, roomId: G-Room-001, timestamp: 1762596899000, value: 21.4 }
               - { type: people_count, roomId: G-Room-002, timestamp: 1762596899000, value: 12 }
-
-    Devices:
-      name: devices
-      title: Estimated devices
-      payload:
-        $ref: '#/components/schemas/Devices'
-      examples:
-        - name: one phone
-          payload:
-            buildingId: 42bc920a-8c39-48ae-b033-376739c8ebf0
-            tick: 1762596900
-            devices:
-              - { floor: 0, room: G-Room-001, x: 2.5, y: 1.2, z: 4.0, radius: 1.5, connected: true }
 
     BuildingId:
       name: buildingId
@@ -277,37 +243,6 @@ components:
         roomId: { type: string, minLength: 1 }
         timestamp: { type: integer }
         value: { type: number }
-
-    Devices:
-      type: object
-      description: '`twin_schema::Devices`, pinned by `schemas/json/devices.schema.json`. No token, MAC or id on a device.'
-      required: [buildingId, tick, devices]
-      additionalProperties: false
-      properties:
-        buildingId: { type: string, minLength: 1 }
-        tick: { type: integer, minimum: 0 }
-        devices:
-          type: array
-          items:
-            $ref: '#/components/schemas/Device'
-
-    Device:
-      type: object
-      required: [floor, room, x, y, z, radius, connected]
-      additionalProperties: false
-      properties:
-        floor: { type: integer, minimum: 0 }
-        room: { type: string, minLength: 1 }
-        x: { type: number }
-        y: { type: number }
-        z: { type: number }
-        radius:
-          type: number
-          minimum: 0
-          description: One spread of the position, in metres along each axis.
-        connected:
-          type: boolean
-          description: False for a probe burst no connected phone explains — someone passing who never joined the Wi-Fi.
 
     SubscriptionAck:
       type: object

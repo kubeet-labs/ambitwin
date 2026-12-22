@@ -216,7 +216,7 @@ pub async fn ingest(State(state): State<Arc<AppState>>, Json(body): Json<Value>)
     }
 }
 
-/// A collector's Wi-Fi tick: checked against its contract, then republished as received.
+/// A collector's Wi-Fi tick: checked against its contract, then counted per router room.
 pub async fn observations(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
     let accepted = state.observations.accept(&body).await;
     metrics::record_ingest(

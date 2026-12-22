@@ -1,7 +1,7 @@
 const FIXTURE: &str = include_str!("../../fixtures/wifi-observations.json");
 const SCHEMA: &str = include_str!("../../json/wifi-observations.schema.json");
 
-// ap-collector builds this tick in Python and digital-twin parses it in Rust, so no compiler
+// ap-collector builds this tick in Python and telemetry parses it in Rust, so no compiler
 // sees both sides.
 #[test]
 fn every_tick_the_fixture_accepts_matches_the_schema() {

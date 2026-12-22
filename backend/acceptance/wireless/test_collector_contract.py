@@ -29,7 +29,6 @@ def collector_tick(building_id: str, rows: list[tuple[str, str, int]], answered:
         "connected": [
             {"token": token, "router": router, "signal": signal} for token, router, signal in rows
         ],
-        "bursts": [],
         "devicesPerPerson": DEVICES_PER_PERSON,
     }
 

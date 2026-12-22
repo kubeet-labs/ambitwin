@@ -377,10 +377,7 @@ mod tests {
 
     #[test]
     fn a_wifi_tick_at_its_contract_limits_fits_the_body_limit() {
-        use twin_schema::{
-            ConnectedPhone, MAX_BURSTS, MAX_CONNECTED, MAX_HEARD, MIN_SIGNAL, ProbeBurst,
-            WifiObservations,
-        };
+        use twin_schema::{ConnectedPhone, MAX_CONNECTED, MIN_SIGNAL, WifiObservations};
         let router = |n: usize| format!("{n:08x}-2a3b-4c4d-8e5f-60718293a4b5");
         let tick = WifiObservations {
             building_id: "0123456789abcdef01234567".to_owned(),
@@ -393,14 +390,6 @@ mod tests {
                     signal: MIN_SIGNAL,
                 };
                 MAX_CONNECTED
-            ],
-            bursts: vec![
-                ProbeBurst {
-                    token: "a91e0c3d5f7b2846".to_owned(),
-                    started: 1_761_299_998_412,
-                    heard: (0..MAX_HEARD).map(|n| (router(n), MIN_SIGNAL)).collect(),
-                };
-                MAX_BURSTS
             ],
             devices_per_person: Some(1.4),
         };

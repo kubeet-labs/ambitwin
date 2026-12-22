@@ -18,7 +18,6 @@ pub fn all() -> Vec<Metric> {
         humidity::metric(),
         device_count::total_device_count(),
         device_count::ratio_device_count(),
-        device_count::estimated_occupancy(),
     ]
 }
 
@@ -28,11 +27,7 @@ pub fn devices() -> Vec<DeviceKind> {
         DeviceKind {
             key: "router",
             label: "Router",
-            metrics: &[
-                "total_device_count",
-                "ratio_device_count",
-                "estimated_occupancy",
-            ],
+            metrics: &["total_device_count", "ratio_device_count"],
         },
         DeviceKind {
             key: "temperature",
@@ -96,7 +91,6 @@ mod tests {
                 ("humidity", limit(Some(Some(30.0)), Some(Some(60.0)))),
                 ("total_device_count", LimitSpec::default()),
                 ("ratio_device_count", LimitSpec::default()),
-                ("estimated_occupancy", LimitSpec::default()),
             ]
         );
     }

@@ -1,4 +1,4 @@
-use twin_schema::{MAX_BURSTS, MAX_CONNECTED, WIFI_OBSERVATIONS_TOPIC, WifiObservations};
+use twin_schema::{MAX_CONNECTED, WifiObservations};
 
 const FIXTURE: &str = include_str!("../../fixtures/wifi-observations.json");
 
@@ -26,7 +26,6 @@ fn every_tick_the_fixture_accepts_breaks_no_rule() {
     }
 }
 
-// Telemetry publishes the bytes it received, so whatever the type lets through reaches Kafka.
 #[test]
 fn every_tick_the_fixture_rejects_is_refused_by_the_type_or_its_rules() {
     for case in cases("rejected") {
@@ -42,27 +41,11 @@ fn every_tick_the_fixture_rejects_is_refused_by_the_type_or_its_rules() {
 }
 
 #[test]
-fn a_tick_over_its_row_limits_is_refused() {
+fn a_tick_over_its_row_limit_is_refused() {
     let mut tick = first_tick();
     tick.connected = vec![tick.connected[0].clone(); MAX_CONNECTED + 1];
-    tick.bursts = vec![tick.bursts[0].clone(); MAX_BURSTS + 1];
 
-    assert_eq!(tick.problems().len(), 2, "{:?}", tick.problems());
-}
-
-#[test]
-fn a_burst_names_each_router_it_was_heard_by_with_its_signal() {
-    assert_eq!(
-        first_tick().bursts[0]
-            .heard
-            .get("e6f70819-2a3b-4c4d-8e5f-60718293a4b5"),
-        Some(&-58)
-    );
-}
-
-#[test]
-fn the_topic_is_named_after_what_it_carries() {
-    assert_eq!(WIFI_OBSERVATIONS_TOPIC, "wifi-observations");
+    assert_eq!(tick.problems().len(), 1, "{:?}", tick.problems());
 }
 
 fn first_tick() -> WifiObservations {

@@ -5,8 +5,8 @@ use crate::kernel::devices::DeviceCatalog;
 use crate::kernel::ingest::Ingest;
 use crate::kernel::observations::Observations;
 use crate::kernel::ports::{
-    Alerts, BuildingDirectory, BuildingStore, Clock, Fanout, ObservationEvents, ReadingStore,
-    RegistrationEvents, SensorStore, ThresholdStore,
+    Alerts, BuildingDirectory, BuildingStore, Clock, Fanout, ReadingStore, RegistrationEvents,
+    SensorStore, ThresholdStore,
 };
 use crate::kernel::readings::Readings;
 use crate::kernel::registration::Registration;
@@ -55,7 +55,6 @@ pub struct Dependencies {
     pub fanout: Arc<dyn Fanout>,
     pub alerts: Arc<dyn Alerts>,
     pub registration_events: Arc<dyn RegistrationEvents>,
-    pub observation_events: Arc<dyn ObservationEvents>,
     pub directory: Arc<dyn BuildingDirectory>,
     pub dispatch: Arc<HttpDispatch>,
     pub clock: Arc<dyn Clock>,
@@ -77,7 +76,6 @@ impl AppState {
             fanout,
             alerts,
             registration_events,
-            observation_events,
             directory,
             dispatch,
             clock,
@@ -95,7 +93,6 @@ impl AppState {
         });
         Self {
             observations: Observations {
-                events: observation_events,
                 sensors: sensors.clone(),
                 ingest: ingest.clone(),
             },

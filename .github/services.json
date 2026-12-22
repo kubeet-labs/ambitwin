@@ -185,7 +185,6 @@
       "schemas/claims-schema",
       "schemas/notification-schema",
       "schemas/telemetry-schema",
-      "schemas/twin-schema",
       "schemas/fixtures",
       "schemas/json"
     ]

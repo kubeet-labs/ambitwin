@@ -186,7 +186,6 @@ mod tests {
             "humidity",
             "total_device_count",
             "ratio_device_count",
-            "estimated_occupancy",
         ];
         let registry =
             PluginRegistry::new(metrics.iter().map(|&key| fake_metric(key)).collect()).unwrap();
@@ -197,14 +196,7 @@ mod tests {
         };
         DeviceCatalog::new(
             vec![
-                device(
-                    "router",
-                    &[
-                        "total_device_count",
-                        "ratio_device_count",
-                        "estimated_occupancy",
-                    ],
-                ),
+                device("router", &["total_device_count", "ratio_device_count"]),
                 device("temperature", &["temperature"]),
                 device("air_quality", &["co2", "indoor_aqi", "humidity"]),
                 device("people_count", &["people_count"]),

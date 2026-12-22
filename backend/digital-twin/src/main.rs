@@ -10,13 +10,11 @@ use digital_twin::adapters::driven::outbound::{OutboundConfig, client};
 use digital_twin::adapters::driven::persistence::db::{self, MongoBuildings};
 use digital_twin::adapters::driven::persistence::jobs::MongoUploadQueue;
 use digital_twin::adapters::driven::persistence::placements::MongoPlacements;
-use digital_twin::adapters::driven::redis_devices::RedisDevicesFeed;
-use digital_twin::adapters::driving::{kafka_consumer, wifi_consumer, worker};
+use digital_twin::adapters::driving::{kafka_consumer, worker};
 use digital_twin::build_router;
 use digital_twin::service::buildings::Buildings;
 use digital_twin::service::placements::Placements;
 use digital_twin::service::provisioning::Provisioning;
-use digital_twin::service::tracking::Tracking;
 use digital_twin::state::AppState;
 
 async fn shutdown_signal() {
@@ -79,21 +77,10 @@ async fn main() {
         store.clone(),
         queue,
         downstream.clone(),
-        events.clone(),
+        events,
     ));
     worker::spawn(provisioning.clone());
     kafka_consumer::spawn(&kafka_brokers, provisioning.clone());
-    let redis_url = env_or("REDIS_URL", "redis://localhost:6379");
-    let feed = Arc::new(RedisDevicesFeed::new(&redis_url).expect("REDIS_URL is a Redis URL"));
-    wifi_consumer::spawn(
-        &kafka_brokers,
-        Arc::new(Tracking::new(
-            store.clone(),
-            placements.clone(),
-            feed,
-            events,
-        )),
-    );
 
     let state = AppState {
         buildings: Arc::new(Buildings::new(store.clone(), downstream)),

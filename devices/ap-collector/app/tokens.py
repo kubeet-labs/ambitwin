@@ -9,9 +9,8 @@ import secrets
 from typing import TYPE_CHECKING, NamedTuple
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping
+    from collections.abc import Callable, Iterable
 
-    from app.bursts import Burst
     from app.collector import Reading
 
 DEFAULT_FORGET_AFTER_TICKS = 3
@@ -25,20 +24,12 @@ class Sighting(NamedTuple):
     signal: int
 
 
-class Scan(NamedTuple):
-    """One burst, its address swapped for a token."""
-
-    token: str
-    started: float
-    heard: Mapping[str, int]
-
-
 def _mint() -> str:
     return secrets.token_hex(8)
 
 
 class Tokens:
-    """One building's table: a connected phone keeps its token while it stays, a burst gets its own."""
+    """One building's table: a connected phone keeps its token while it stays."""
 
     def __init__(
         self,
@@ -50,10 +41,8 @@ class Tokens:
         self._known: dict[str, tuple[str, int]] = {}
         self._tick = 0
 
-    def observe(
-        self, rows: Iterable[Reading], bursts: Iterable[Burst]
-    ) -> tuple[list[Sighting], list[Scan]]:
-        """One tick's rows and bursts, every address replaced; call once per tick."""
+    def observe(self, rows: Iterable[Reading]) -> list[Sighting]:
+        """One tick's rows, every address replaced; call once per tick."""
         self._tick += 1
         sightings = [Sighting(self._connected(mac), router, signal) for router, mac, signal in rows]
         # A few ticks of grace: one failed poll must not split a phone into two strangers.
@@ -62,14 +51,7 @@ class Tokens:
             for mac, (token, seen) in self._known.items()
             if self._tick - seen < self._forget_after
         }
-        scans = [
-            Scan(self._of_burst(burst.address), burst.started, burst.heard) for burst in bursts
-        ]
-        return sightings, scans
-
-    def _of_burst(self, address: str) -> str:
-        known = self._known.get(address)
-        return known[0] if known is not None else self._mint()
+        return sightings
 
     def _connected(self, mac: str) -> str:
         token = self._known[mac][0] if mac in self._known else self._mint()

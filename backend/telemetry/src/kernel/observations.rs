@@ -1,5 +1,5 @@
 use crate::kernel::ingest::{Ingest, MAX_BATCH_READINGS};
-use crate::kernel::ports::{ObservationEvents, SensorStore};
+use crate::kernel::ports::SensorStore;
 use crate::kernel::sensors::ROUTER;
 use crate::types::error::DomainError;
 use crate::types::sensor::Sensor;
@@ -11,9 +11,8 @@ use twin_schema::WifiObservations;
 pub const TOTAL_DEVICE_COUNT: &str = "total_device_count";
 const RATIO_DEVICE_COUNT: &str = "ratio_device_count";
 
-/// Checks a building's Wi-Fi tick, counts its phones per router room, then hands on the bytes.
+/// Checks a building's Wi-Fi tick and counts its phones per router room.
 pub struct Observations {
-    pub events: Arc<dyn ObservationEvents>,
     pub sensors: Arc<dyn SensorStore>,
     pub ingest: Arc<Ingest>,
 }
@@ -31,10 +30,7 @@ impl Observations {
         for batch in room_readings(&tick, &sensors).chunks(MAX_BATCH_READINGS) {
             self.ingest.accept(&tick.building_id, batch).await?;
         }
-        Ok(self
-            .events
-            .publish_observations(&tick.building_id, body)
-            .await?)
+        Ok(())
     }
 }
 
@@ -88,7 +84,7 @@ fn room_readings(tick: &WifiObservations, sensors: &[Sensor]) -> Vec<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::kernel::fakes::{FakeObservationEvents, FakeReadings, FakeSensors, fake_ingest};
+    use crate::kernel::fakes::{FakeReadings, FakeSensors, fake_ingest};
 
     const FIXTURE: &str = include_str!("../../../../schemas/fixtures/wifi-observations.json");
     const A: &str = "aaaaaaaaaaaaaaaa";
@@ -101,37 +97,25 @@ mod tests {
     }
 
     struct Harness {
-        events: Arc<FakeObservationEvents>,
         readings: Arc<FakeReadings>,
         observations: Observations,
     }
 
-    fn harness_with(
-        events: FakeObservationEvents,
-        sensors: FakeSensors,
-        readings: FakeReadings,
-    ) -> Harness {
-        let events = Arc::new(events);
+    fn harness_with(sensors: FakeSensors, readings: FakeReadings) -> Harness {
         let readings = Arc::new(readings);
         let ingest = fake_ingest(&[TOTAL_DEVICE_COUNT, RATIO_DEVICE_COUNT], readings.clone());
         let observations = Observations {
-            events: events.clone() as Arc<dyn ObservationEvents>,
             sensors: Arc::new(sensors) as Arc<dyn SensorStore>,
             ingest: Arc::new(ingest),
         };
         Harness {
-            events,
             readings,
             observations,
         }
     }
 
     fn harness(sensors: &[(&str, &str, Option<&str>)]) -> Harness {
-        harness_with(
-            FakeObservationEvents::default(),
-            building(sensors),
-            FakeReadings::default(),
-        )
+        harness_with(building(sensors), FakeReadings::default())
     }
 
     /// Sensors of building b1, as (sensorId, sensorType, roomId).
@@ -163,7 +147,6 @@ mod tests {
                 .iter()
                 .map(|(token, router, signal)| json!({ "token": token, "router": router, "signal": signal }))
                 .collect::<Vec<_>>(),
-            "bursts": [],
         });
         if let Some(factor) = factor {
             body["devicesPerPerson"] = json!(factor);
@@ -194,25 +177,20 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn every_tick_the_fixture_accepts_is_published_byte_for_byte_under_its_building() {
+    async fn every_tick_the_fixture_accepts_is_accepted() {
         let h = harness(&[]);
 
         for case in cases("cases") {
-            let body = case["body"].to_string().into_bytes();
-            h.observations.accept(&body).await.expect("accepted");
-
-            let building = case["body"]["buildingId"].as_str().unwrap().to_owned();
-            assert_eq!(
-                h.events.published.lock().unwrap().pop(),
-                Some((building, body)),
-                "{}",
-                case["name"]
-            );
+            let body = case["body"].to_string();
+            h.observations
+                .accept(body.as_bytes())
+                .await
+                .unwrap_or_else(|error| panic!("{}: {error:?}", case["name"]));
         }
     }
 
     #[tokio::test]
-    async fn every_tick_the_fixture_rejects_is_refused_and_never_published() {
+    async fn every_tick_the_fixture_rejects_is_refused() {
         let h = harness(&[]);
 
         for case in cases("rejected") {
@@ -227,7 +205,6 @@ mod tests {
                 case["name"]
             );
         }
-        assert!(h.events.published.lock().unwrap().is_empty());
     }
 
     #[tokio::test]
@@ -237,23 +214,6 @@ mod tests {
         let refused = h.observations.accept(b"not json").await;
 
         assert!(matches!(refused, Err(DomainError::Validation(_))));
-    }
-
-    #[tokio::test]
-    async fn a_broker_that_refuses_the_tick_is_an_error_not_an_acceptance() {
-        let h = harness_with(
-            FakeObservationEvents {
-                refuse: true,
-                ..Default::default()
-            },
-            FakeSensors::default(),
-            FakeReadings::default(),
-        );
-        let body = cases("cases")[0]["body"].to_string();
-
-        let refused = h.observations.accept(body.as_bytes()).await;
-
-        assert!(matches!(refused, Err(DomainError::Internal(_))));
     }
 
     #[tokio::test]
@@ -357,7 +317,6 @@ mod tests {
                 .iter()
                 .map(|token| json!({ "token": token, "router": "r1", "signal": -60 }))
                 .collect::<Vec<_>>(),
-            "bursts": [],
             "devicesPerPerson": 2.0,
         }))
         .unwrap();
@@ -385,7 +344,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_building_with_no_router_in_a_room_still_publishes_its_tick() {
+    async fn a_building_with_no_router_in_a_room_stores_nothing() {
         let h = harness(&[]);
 
         h.observations
@@ -394,11 +353,10 @@ mod tests {
             .unwrap();
 
         assert!(stored(&h).is_empty());
-        assert_eq!(h.events.published.lock().unwrap().len(), 1);
     }
 
     #[tokio::test]
-    async fn a_count_that_cannot_be_stored_is_an_error_and_the_tick_is_not_published() {
+    async fn a_count_that_cannot_be_stored_is_an_error() {
         for (sensors, readings) in [
             (
                 FakeSensors {
@@ -415,7 +373,7 @@ mod tests {
                 },
             ),
         ] {
-            let h = harness_with(FakeObservationEvents::default(), sensors, readings);
+            let h = harness_with(sensors, readings);
 
             let refused = h.observations.accept(&tick(&["r1"], &[], None)).await;
 
@@ -423,7 +381,6 @@ mod tests {
                 matches!(refused, Err(DomainError::Internal(_))),
                 "{refused:?}"
             );
-            assert!(h.events.published.lock().unwrap().is_empty());
         }
     }
 
@@ -446,6 +403,5 @@ mod tests {
             .unwrap();
 
         assert_eq!(stored(&h).len(), rooms);
-        assert_eq!(h.events.published.lock().unwrap().len(), 1);
     }
 }

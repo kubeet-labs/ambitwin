@@ -43,7 +43,7 @@ def _mock_urlopen(monkeypatch, *, error: Exception | None = None):
 
 
 _URL = "http://telemetry.example/observations"
-_TICK = {"buildingId": "b1", "tick": 1, "answered": ["r1"], "connected": [], "bursts": []}
+_TICK = {"buildingId": "b1", "tick": 1, "answered": ["r1"], "connected": []}
 
 
 def test_post_observations_signs_the_exact_serialised_bytes(monkeypatch):
