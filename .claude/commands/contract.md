@@ -22,7 +22,7 @@ languages from silently disagreeing.
    - `mise exec -- go test ./...` in `backend/libs/auth-contracts` and `backend/libs/auth-policy`
    - `just test agent`
 7. **Update the docs in the same change**: `schemas/AGENTS.md`, the affected service's
-   `AGENTS.md`, and `../ambitwin-docs/docs/packages/*.qd`.
+   `AGENTS.md`, and [docs/packages/](https://github.com/kubeet-labs/ambitwin-docs/tree/master/docs/packages).
 
 Watch for:
 

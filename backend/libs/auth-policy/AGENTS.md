@@ -3,7 +3,7 @@
 The shared Cedar bundle: `policy.cedar` (rules), `schema.cedarschema` (entity shapes),
 `fixtures/conformance.json` (the cases every language replays). Go API in `authz.go` /
 `policy.go`. Role ladder is `../auth-contracts/roles.json` — every consumer reads the file, none mirrors it.
-Docs: `../ambitwin-docs/docs/packages/auth-policy.qd`, `../ambitwin-docs/docs/domain-model/domain-identity.qd`.
+Docs: [docs/packages/auth-policy.qd](https://github.com/kubeet-labs/ambitwin-docs/blob/master/docs/packages/auth-policy.qd), [docs/domain-model/domain-identity.qd](https://github.com/kubeet-labs/ambitwin-docs/blob/master/docs/domain-model/domain-identity.qd).
 
 ## How it is evaluated
 

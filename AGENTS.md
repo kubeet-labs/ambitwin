@@ -9,7 +9,7 @@ Source-available, **not** open source (`LICENSE`, `.github/CONTRIBUTING.md`). Si
 external PRs.
 
 Docs are the source of truth for architecture: the private repo `kubeet-labs/ambitwin-docs`
-(Quarkdown), cloned beside this one as `../ambitwin-docs`, published at
+(Quarkdown), published at
 https://tech-docs-ambitwin.kubeet.dev behind Cloudflare Access (members of `kubeet-labs` only).
 Read the matching `.qd` page before any non-trivial change; update it in a docs PR opened with the
 code PR. Its own AGENTS.md holds the writing and build rules.
@@ -98,10 +98,10 @@ mise exec -- uv run --directory backend/agent pytest tests/unit/test_x.py::test_
 ## Architecture invariants
 
 Event-driven microservices, database-per-service, frontend decoupled. Compose (local) and
-k8s/Istio ambient (prod) held at routing/auth parity — `../ambitwin-docs/docs/architecture/overview.qd`,
-`../ambitwin-docs/docs/architecture/deployment.qd`.
+k8s/Istio ambient (prod) held at routing/auth parity — [docs/architecture/overview.qd](https://github.com/kubeet-labs/ambitwin-docs/blob/master/docs/architecture/overview.qd),
+[docs/architecture/deployment.qd](https://github.com/kubeet-labs/ambitwin-docs/blob/master/docs/architecture/deployment.qd).
 
-**Identity** (`../ambitwin-docs/docs/architecture/auth-architecture.qd`): browser OIDC/PKCE → Keycloak →
+**Identity** ([docs/architecture/auth-architecture.qd](https://github.com/kubeet-labs/ambitwin-docs/blob/master/docs/architecture/auth-architecture.qd)): browser OIDC/PKCE → Keycloak →
 `claims-gateway` mints an internal RS256 JWT → edge (Caddy `forward_auth`, Istio in prod)
 verifies once and injects `x-gateway-claims`. Downstream services decode that header and
 trust it; `claims-gateway` is the only signature verifier. Cookie `authentication_token`
@@ -161,11 +161,11 @@ Request limit (300/60 s per client IP on `/twin`, `/chat`, `/notification`) live
 
 ## Golden rules
 
-Full text: `../ambitwin-docs/docs/architecture/overview.qd` (structure) and `../ambitwin-docs/docs/toolchain/toolchain-overview.qd` (way of working). A change violating one is rejected regardless of CI.
+Full text: [docs/architecture/overview.qd](https://github.com/kubeet-labs/ambitwin-docs/blob/master/docs/architecture/overview.qd) (structure) and [docs/toolchain/toolchain-overview.qd](https://github.com/kubeet-labs/ambitwin-docs/blob/master/docs/toolchain/toolchain-overview.qd) (way of working). A change violating one is rejected regardless of CI.
 
 - **Database-per-service.** Never connect to another service's DB. Use the token, the owning service's API, or a broker event.
 - **Stateless services.** All caller authority travels in the token/header.
-- **One bounded context per service** (`../ambitwin-docs/docs/domain-model/domain-overview.qd`).
+- **One bounded context per service** ([docs/domain-model/domain-overview.qd](https://github.com/kubeet-labs/ambitwin-docs/blob/master/docs/domain-model/domain-overview.qd)).
 - **Test what you change.** `#[cfg(test)]` + `tests/` (Rust), `*_test.go` (Go), `tests/` (Python). `just test all` green before a PR.- **Tools only through mise/just.**
 - **Docs change with the code**: a docs-repo PR opened alongside, not after.
 
@@ -173,7 +173,7 @@ Full text: `../ambitwin-docs/docs/architecture/overview.qd` (structure) and `../
 
 - **Commits**: Conventional Commits. Scope = service: `feat(twin): …`. Scopes: gateway, tenancy, registry, provisioner, twin, telemetry, dashboard, notification, socket, chat, agent, ci, docs, k8s. Not CI-enforced — release-please silently treats a malformed message as no-release.
 - **Branches**: `<type>/<short-kebab>` — `feat/private-domains`.
-- **Service names carry no `-service` suffix** on any surface: directory, crate, binary, image, hostname, env var, moon project, doc page. Full rules: `../ambitwin-docs/docs/toolchain/toolchain-overview.qd` (Naming section).
+- **Service names carry no `-service` suffix** on any surface: directory, crate, binary, image, hostname, env var, moon project, doc page. Full rules: [docs/toolchain/toolchain-overview.qd](https://github.com/kubeet-labs/ambitwin-docs/blob/master/docs/toolchain/toolchain-overview.qd) (Naming section).
 - **Renaming a service renames its compose volume**, which mounts an empty one and orphans the old — migrate the data in the same change (`docker volume ls` shows the orphans). Database names and `system:` identities are deliberately *not* renamed.
 - **Kafka consumer groups are named after what they consume**, not who consumes it (`alerts`, `building-registrations`). Renaming one is a replay, not a reset: a group with no committed offsets re-reads the whole topic.
 - **`system:notification-service` keeps the old name on purpose** — it is an identity at a trust boundary, pinned byte-for-byte by a test.
