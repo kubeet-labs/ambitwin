@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Ingest documentation into the agent knowledge base: mints a short-lived
-HS256 token (see backend/agent/CLAUDE.md) and POSTs each file to {AGENT_URL}/ingest.
+HS256 token (see backend/agent/AGENTS.md) and POSTs each file to {AGENT_URL}/ingest.
 
 With no argument it downloads the private docs repo using DOCS_REPO_TOKEN from .env,
 and skips when that is unset. Arguments are local docs checkouts to read instead."""
@@ -57,7 +57,7 @@ def sign_jwt(payload, secret):
 # site plumbing, not content: `.function` bodies would only pollute retrieval.
 SITE_DIRS = {"config", "components", "style", "scripts"}
 # the docs repo's own readme and agent notes describe the repo, not the product
-REPO_FILES = {"README.md", "CLAUDE.md"}
+REPO_FILES = {"README.md", "AGENTS.md"}
 
 
 def walk(directory):

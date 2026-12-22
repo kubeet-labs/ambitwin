@@ -1,4 +1,6 @@
-# CLAUDE.md
+# AGENTS.md
+
+Read `../AGENTS.md` too, when it exists: the rules shared by backend, frontend and docs.
 
 ## Project
 
@@ -12,7 +14,7 @@ Docs are the source of truth for architecture: the private repo `kubeet-labs/amb
 (Quarkdown), cloned beside this one as `../ambitwin-docs`, published at
 https://tech-docs-ambitwin.kubeet.dev behind Cloudflare Access (members of `kubeet-labs` only).
 Read the matching `.qd` page before any non-trivial change; update it in a docs PR opened with the
-code PR. Its own CLAUDE.md holds the writing and build rules.
+code PR. Its own AGENTS.md holds the writing and build rules.
 
 The site also publishes `schemas/openapi/*.yaml` (OpenAPI; `socket.yaml` is AsyncAPI), read from
 this repo's `master`. A new spec must be linked from `docs/reference/api-reference.qd` there.
