@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.3.5-alpha](https://github.com/kubeet-labs/ambitwin-backend/compare/v0.3.4-alpha...v0.3.5-alpha) (2026-12-22)
+
+
+### Features
+
+* **agent:** ingest the docs from the private docs repo ([#636](https://github.com/kubeet-labs/ambitwin-backend/issues/636)) ([9fa9b77](https://github.com/kubeet-labs/ambitwin-backend/commit/9fa9b77c0520e89928193e1f93550fe861892ae5))
+* **frontend:** read contracts from a synced copy ([#634](https://github.com/kubeet-labs/ambitwin-backend/issues/634)) ([7ba310a](https://github.com/kubeet-labs/ambitwin-backend/commit/7ba310ad3dadfe71213258685b7b0c799434d058))
+
+
+### Bug Fixes
+
+* **deps:** update auth-middleware ([#621](https://github.com/kubeet-labs/ambitwin-backend/issues/621)) ([c80b527](https://github.com/kubeet-labs/ambitwin-backend/commit/c80b5270c62fa57a6a9a7dd3d253edada90ff577))
+* **deps:** update dependency dotenv to v18 ([#657](https://github.com/kubeet-labs/ambitwin-backend/issues/657)) ([5fd14f9](https://github.com/kubeet-labs/ambitwin-backend/commit/5fd14f99acf4ad6b0d5b8586d78d32046642d26e))
+* **deps:** update module github.com/cedar-policy/cedar-go to v1.9.4 ([#623](https://github.com/kubeet-labs/ambitwin-backend/issues/623)) ([ff22baf](https://github.com/kubeet-labs/ambitwin-backend/commit/ff22baf8e3bc89675df1bf634c22e6af540c536d))
+* **deps:** update module github.com/coreos/go-oidc/v3 to v3.22.0 ([#624](https://github.com/kubeet-labs/ambitwin-backend/issues/624)) ([7a62fee](https://github.com/kubeet-labs/ambitwin-backend/commit/7a62fee5061e4552124210e205824d07d19078fd))
+* **deps:** update module github.com/go-chi/chi/v5 to v5.5.0 ([#625](https://github.com/kubeet-labs/ambitwin-backend/issues/625)) ([781a997](https://github.com/kubeet-labs/ambitwin-backend/commit/781a99718e486ef282e58f78847dfa6bf16dd9a9))
+* **deps:** update module github.com/golang-jwt/jwt/v5 to v5.4.0 ([#626](https://github.com/kubeet-labs/ambitwin-backend/issues/626)) ([da87ca2](https://github.com/kubeet-labs/ambitwin-backend/commit/da87ca2b5790dee2e793b39b18bff2644a5f5aa3))
+* **deps:** update module github.com/golang-migrate/migrate/v4 to v4.20.1 ([#627](https://github.com/kubeet-labs/ambitwin-backend/issues/627)) ([138aa3f](https://github.com/kubeet-labs/ambitwin-backend/commit/138aa3fc744c0c03de5439720799c33e0f1bd58a))
+* **deps:** update module github.com/jackc/pgx/v5 to v5.13.0 ([#646](https://github.com/kubeet-labs/ambitwin-backend/issues/646)) ([4ad61d2](https://github.com/kubeet-labs/ambitwin-backend/commit/4ad61d2ee43b321c45fd895b214cf42602813991))
+* **deps:** update module github.com/micahparks/jwkset to v0.13.0 ([#647](https://github.com/kubeet-labs/ambitwin-backend/issues/647)) ([0f5de02](https://github.com/kubeet-labs/ambitwin-backend/commit/0f5de02187678b5602a4c0cc1ff80cd89e05d472))
+* **deps:** update module github.com/testcontainers/testcontainers-go/modules/postgres to v0.45.0 ([#648](https://github.com/kubeet-labs/ambitwin-backend/issues/648)) ([f3e84a3](https://github.com/kubeet-labs/ambitwin-backend/commit/f3e84a3cfa4d00a8ca62496b9409101d0f026ee0))
+* **deps:** update rust crate base64 to 0.23 ([#649](https://github.com/kubeet-labs/ambitwin-backend/issues/649)) ([624629f](https://github.com/kubeet-labs/ambitwin-backend/commit/624629f04de8c0b192cd6a55b78cd1335f71e382))
+* **deps:** update socket ([#618](https://github.com/kubeet-labs/ambitwin-backend/issues/618)) ([6965552](https://github.com/kubeet-labs/ambitwin-backend/commit/6965552c443b3feb83d707ba96da97d49424f756))
+* drop the frontend build output committed by mistake ([#659](https://github.com/kubeet-labs/ambitwin-backend/issues/659)) ([8e80d23](https://github.com/kubeet-labs/ambitwin-backend/commit/8e80d23037d62654cb072fe95251d0e9e68e7426))
+* drop the frontend test output committed by mistake ([#660](https://github.com/kubeet-labs/ambitwin-backend/issues/660)) ([d0b21e6](https://github.com/kubeet-labs/ambitwin-backend/commit/d0b21e6bcf097428867b9bf9cd5757d1841b07aa))
+* **gateway:** let release images read the dev signing key ([#662](https://github.com/kubeet-labs/ambitwin-backend/issues/662)) ([30ae37e](https://github.com/kubeet-labs/ambitwin-backend/commit/30ae37ecbbe09532a79a091ca7ca7fe8d9b34e57))
+
 ## [0.3.4-alpha](https://github.com/kubeet-labs/ambitwin-backend/compare/v0.3.3-alpha...v0.3.4-alpha) (2026-12-20)
 
 
