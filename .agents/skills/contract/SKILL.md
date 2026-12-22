@@ -1,9 +1,7 @@
 ---
-description: Change a shape that crosses a service boundary, keeping all three defence layers in sync.
-argument-hint: <which shape, and what should change>
+name: contract
+description: Change a shape that crosses a service boundary, keeping all three defence layers in sync. Use when editing schemas/, a fixture, or a payload two or more services parse.
 ---
-
-Change requested: $ARGUMENTS
 
 Read `schemas/AGENTS.md` first. Then work in this order — the order is what keeps the three
 languages from silently disagreeing.
