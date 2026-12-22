@@ -1,38 +1,39 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "prerelease": true,
+  "prerelease-type": "alpha",
+  "bump-minor-pre-major": true,
+  "bump-patch-for-minor-pre-major": true,
   "packages": {
     ".": {
       "release-type": "simple",
-      "changelog-path": "CHANGELOG.md",
-      "prerelease": true,
-      "prerelease-type": "alpha",
-      "bump-minor-pre-major": true,
-      "bump-patch-for-minor-pre-major": true
+      "changelog-path": "CHANGELOG.md"
     },
     "backend/chat": {
       "release-type": "rust",
-      "component": "chat",
-      "skip-github-release": true
+      "component": "chat"
     },
     "backend/notification": {
       "release-type": "rust",
-      "component": "notification",
-      "skip-github-release": true
+      "component": "notification"
     },
     "backend/telemetry": {
       "release-type": "rust",
-      "component": "telemetry",
-      "skip-github-release": true
+      "component": "telemetry"
     },
     "backend/socket": {
       "release-type": "rust",
-      "component": "socket",
-      "skip-github-release": true
+      "component": "socket"
     },
     "backend/agent": {
       "release-type": "python",
       "component": "agent",
-      "skip-github-release": true,
+      "changelog-sections": [
+        { "type": "feat", "section": "Features" },
+        { "type": "fix", "section": "Bug Fixes" },
+        { "type": "perf", "section": "Performance Improvements" },
+        { "type": "revert", "section": "Reverts" }
+      ],
       "extra-files": [
         {
           "type": "toml",
@@ -43,48 +44,27 @@
     },
     "backend/claims-gateway": {
       "release-type": "go",
-      "component": "claims-gateway",
-      "skip-github-release": true
+      "component": "claims-gateway"
     },
     "backend/provisioner": {
       "release-type": "go",
-      "component": "provisioner",
-      "skip-github-release": true
+      "component": "provisioner"
     },
     "backend/registry": {
       "release-type": "go",
-      "component": "registry",
-      "skip-github-release": true
+      "component": "registry"
     },
     "backend/tenancy": {
       "release-type": "go",
-      "component": "tenancy",
-      "skip-github-release": true
-    },
-    "backend/libs/auth-contracts": {
-      "release-type": "go",
-      "component": "auth-contracts",
-      "skip-github-release": true
-    },
-    "backend/libs/auth-middleware": {
-      "release-type": "go",
-      "component": "auth-middleware",
-      "skip-github-release": true
-    },
-    "backend/libs/auth-policy": {
-      "release-type": "go",
-      "component": "auth-policy",
-      "skip-github-release": true
+      "component": "tenancy"
     },
     "backend/digital-twin": {
       "release-type": "rust",
-      "component": "digital-twin",
-      "skip-github-release": true
+      "component": "digital-twin"
     },
     "backend/dashboard": {
       "release-type": "rust",
-      "component": "dashboard",
-      "skip-github-release": true
+      "component": "dashboard"
     },
     "schemas": {
       "release-type": "simple",
