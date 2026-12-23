@@ -196,23 +196,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_simulator_reads_any_buildings_placements_without_a_membership() {
-        let (service, buildings, _) = placements();
-        seeded(&buildings);
-        service
-            .apply("b1", upserting(vec![placement("s1", 1.0)]), &staff())
-            .await
-            .unwrap();
-
-        let listed = service
-            .list("b1", &system("system:ap-simulator"))
-            .await
-            .unwrap();
-        assert_eq!(listed, vec![placement("s1", 1.0)]);
-    }
-
-    #[tokio::test]
-    async fn no_other_system_identity_reads_placements_and_the_simulator_saves_none() {
+    async fn no_system_identity_reads_or_saves_placements() {
         let (service, buildings, _) = placements();
         seeded(&buildings);
 
@@ -226,7 +210,7 @@ mod tests {
             .apply(
                 "b1",
                 upserting(vec![placement("s1", 1.0)]),
-                &system("system:ap-simulator"),
+                &system("system:notification-service"),
             )
             .await
             .unwrap_err();
