@@ -34,9 +34,9 @@ run from `backend/agent`:
 ```bash
 uv sync --locked
 set -a; source ../../.env; set +a
-POSTGRES_URL=postgresql+asyncpg://agent:agent@localhost:5432/agentdb \
+POSTGRES_URL=postgresql+asyncpg://agent:agent@localhost:5435/agentdb \
   uv run alembic upgrade head
-POSTGRES_URL=postgresql+asyncpg://agent:agent@localhost:5432/agentdb \
+POSTGRES_URL=postgresql+asyncpg://agent:agent@localhost:5435/agentdb \
   uv run uvicorn app.main:app --reload --port 3000
 ```
 
@@ -59,8 +59,8 @@ Commands marked **root** run from the repository root; the others run from
 | Lint, format-check, and type-check | `npm run lint` |
 | Apply lint and formatting fixes | `npm run lint:fix` |
 | Verify the configured LLM + embedding provider | `uv run python scripts/verify_provider.py` |
-| Run real-agent golden-dataset evaluations (**root**) | `just eval` |
-| Compare answer models end to end (**root**) | `just eval models="model-a,model-b"` |
+| Run real-agent golden-dataset evaluations (**root**) | `just test eval` |
+| Compare answer models end to end (**root**) | `just test eval models="model-a,model-b"` |
 | Export `openapi.json` and `openapi.yaml` | `npm run openapi` |
 | Apply database migrations | `uv run alembic upgrade head` |
 
@@ -138,8 +138,7 @@ curl -s http://localhost/agent/ingest \
 
 Ingestion chunks Markdown, creates embeddings, and stores vector + full-text indexes.
 Identical content hashes are skipped. An empty `permissions` list makes a document
-available to every authenticated user. `/ingest` currently requires authentication but
-does not enforce an administrator role; treat it as an internal endpoint.
+available to every authenticated user. `/ingest` needs an admin role: any other caller gets `403`.
 
 The ingester loads `.qd`, `.md`, and `.markdown` files from the docs repo, or from local
 checkouts passed as arguments (`python3 backend/agent/scripts/ingest-docs.py ../ambitwin-docs`).
@@ -195,9 +194,9 @@ LLM-judge), see [docs/services/agent.qd](https://github.com/kubeet-labs/ambitwin
 reference. Evals need a running, already-ingested stack and make real provider calls.
 
 ```bash
-just eval                                       # default model + default judge (report-only)
-just eval models="openai/gpt-4o-mini,google/gemini-2.5-flash"  # compare answer models end to end
-just eval judge="anthropic/claude-haiku-4-5"    # choose the judge model
+just test eval                                  # default model + default judge (report-only)
+just test eval models="openai/gpt-4o-mini,google/gemini-2.5-flash"  # compare answer models end to end
+just test eval judge="anthropic/claude-haiku-4-5"  # choose the judge model
 
 # direct invocation (from backend/agent):
 uv run python evals/run_evals.py --role admin --domain unibo.it
@@ -257,7 +256,7 @@ model:
 
 The pairing is the useful part: an accepted gap (`XFAIL`) keeps the build green while staying
 counted on every run, and a fixed gap (`XPASS`) nudges you to delete its now-stale marker.
-Direct runner invocations exit non-zero on `FAIL`; `just eval` is report-only for scored
+Direct runner invocations exit non-zero on `FAIL`; `just test eval` is report-only for scored
 results (so `FAIL`/`XPASS` stay visible without failing the recipe), but setup and preflight
 errors still fail. Infra errors always report `FAIL`, even on an `xfail` row, so an outage can
 never masquerade as an accepted gap.
@@ -308,8 +307,8 @@ LLM traces, tool calls, latency, tokens, and cost are visible in Langfuse at
 
 `CORS_ORIGINS` exists in settings but is not currently consumed by FastAPI middleware.
 Invalid numeric bounds, unsupported role/log-format values, and malformed service URL schemes
-fail during settings loading. Service startup also fails when the provider key
-(`OPENROUTER_API_KEY` / `LLM_API_KEY`) is missing.
+fail during settings loading. A missing provider key (`OPENROUTER_API_KEY` / `LLM_API_KEY`) only
+logs a warning: the service starts, and `/ask` fails until one is set.
 
 ### Langfuse Login
 
@@ -323,8 +322,8 @@ password: langfuse-admin
 Override `LANGFUSE_INIT_USER_EMAIL` and `LANGFUSE_INIT_USER_PASSWORD` in the root `.env`
 before Langfuse starts for the first time. These initialize the first account; changing
 them later does not update an existing login. Langfuse is not deployed by the current
-Kubernetes manifests. The Compose stack also requires Langfuse project/infrastructure
-secrets and `OTEL_EXPORTER_OTLP_*` variables; `just stack env` does not currently generate them.
+Kubernetes manifests. `just stack env` generates the project keys, the infrastructure secrets and
+the `OTEL_EXPORTER_OTLP_*` variables.
 
 ## Troubleshooting
 
