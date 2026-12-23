@@ -2,7 +2,7 @@
   "description": "The body telemetry POSTs to a simulator's /control/start. Built by telemetry from the building's sensors; parsed by sensor-simulator (TypeScript), aq-simulator and ap-simulator (Python). Each simulator receives only the sensors whose device kind it simulates.",
   "rules": {
     "sensors": "Replaces everything the simulator held for the building. May be empty: the simulator then stops simulating the building, so a sensor removed in the twin stops producing readings.",
-    "roomId": "Always a room of the building. Readings are room-keyed, so telemetry never sends an outdoor sensor.",
+    "roomId": "A room of the building, because readings are room-keyed: a sensor outside every room is not sent. A router never carries one: it only counts phones, wherever it is, so every router is sent.",
     "sensorType": "A device kind from telemetry's catalog (`GET /telemetry/devices`), never a metric. A simulator ignores a kind it does not simulate.",
     "targetUrl": "Absent on purpose. A simulator reads where to post readings from its own TELEMETRY_INGEST_URL, so no caller can redirect its signed batches."
   },
@@ -46,20 +46,18 @@
       }
     },
     {
-      "name": "two routers in two rooms",
+      "name": "two routers",
       "consumer": "ap-simulator",
       "body": {
         "buildingId": "bldg-3f2b4c5d",
         "sensors": [
           {
             "sensorId": "e6f70819-2a3b-4c4d-8e5f-60718293a4b5",
-            "sensorType": "router",
-            "roomId": "room-lab-2"
+            "sensorType": "router"
           },
           {
             "sensorId": "f7081920-3b4c-4d5e-9f60-718293a4b5c6",
-            "sensorType": "router",
-            "roomId": "room-aula-magna"
+            "sensorType": "router"
           }
         ]
       }

@@ -631,7 +631,8 @@ paths:
         Reads the building's sensors and sends each configured simulator the
         ones whose device kind it claims, replacing whatever it held. Every
         simulator is told, even with an empty list, which stops it for this
-        building. Routers and outdoor sensors are sent to no simulator.
+        building. A sensor outside every room is not
+        sent, unless it is a router.
         Simulators are only synchronised here: sensors edited during a run are
         picked up at the next start. Needs an editing role.
       tags: [Simulation]

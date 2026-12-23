@@ -1,7 +1,7 @@
 [project]
 name = "ap-simulator"
 version = "0.1.0"
-description = "Fake OpenWrt ubus endpoint: serves simulated Wi-Fi station lists so a real ap-collector can be pointed at it."
+description = "Fake OpenWrt ubus endpoint: answers how many phones each simulated router serves, so a real ap-collector can be pointed at it."
 requires-python = ">=3.12"
 dependencies = [
     "pydantic>=2.0",

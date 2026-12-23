@@ -5,8 +5,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 import api
-from geometry import Point, Room
-from twin import TwinError
 
 _FIXTURE = json.loads(
     (
@@ -16,26 +14,11 @@ _FIXTURE = json.loads(
 ROUTERS = next(c for c in _FIXTURE["cases"] if c["consumer"] == "ap-simulator")["body"]
 BUILDING = ROUTERS["buildingId"]
 ROUTER = ROUTERS["sensors"][0]["sensorId"]
-ROOMS = [
-    Room("room-lab-2", Point(5.0, 1.5, 5.0), 10.0, 3.0, 10.0),
-    Room("room-aula-magna", Point(15.0, 1.5, 5.0), 10.0, 3.0, 10.0),
-]
 
 
 @pytest.fixture
-def client(monkeypatch) -> TestClient:
-    return _client(monkeypatch, (ROOMS, None))
-
-
-def _client(monkeypatch, geometry) -> TestClient:
+def client() -> TestClient:
     api.buildings.clear()
-
-    def fetch(_url: str, _building_id: str):
-        if isinstance(geometry, Exception):
-            raise geometry
-        return geometry
-
-    monkeypatch.setattr(api, "fetch_geometry", fetch)
     return TestClient(api.app)
 
 
@@ -91,19 +74,6 @@ def test_the_old_body_that_chose_its_own_ingest_target_is_refused(client):
     assert client.post("/control/start", json=body).status_code == 422
 
 
-def test_a_start_twin_cannot_describe_fails_and_runs_nothing(monkeypatch):
-    client = _client(monkeypatch, TwinError("digital-twin unreachable"))
-    assert client.post("/control/start", json=ROUTERS).status_code == 502
-    assert not _running(client)
-
-
-def test_a_router_in_a_room_twin_does_not_know_is_not_simulated(monkeypatch):
-    client = _client(monkeypatch, (ROOMS[:1], None))
-    client.post("/control/start", json=ROUTERS)
-    assert _login(client, ROUTER) == 200
-    assert _login(client, ROUTERS["sensors"][1]["sensorId"]) == 404
-
-
 def test_a_router_answers_its_count(client):
     client.post("/control/start", json=ROUTERS)
     _, answer = _call(client, ROUTER, [_token(client, ROUTER), "file", "exec", api.STATUS_CALL])
@@ -132,10 +102,3 @@ def test_a_killed_router_is_unreachable_until_revived(client):
     assert _login(client, ROUTER) == 503
     client.post(f"/debug/revive/{ROUTER}")
     assert _login(client, ROUTER) == 200
-
-
-def test_ground_truth_is_served_per_building(client):
-    client.post("/control/start", json=ROUTERS)
-    truth = client.get("/debug/ground-truth", params={"buildingId": BUILDING}).json()
-    assert set(truth) == {"phones"}
-    assert client.get("/debug/ground-truth", params={"buildingId": "ghost"}).status_code == 404

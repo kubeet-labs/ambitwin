@@ -97,7 +97,7 @@ unreachable. A router must name the `area` it covers, unique in its building; no
 reads the building's sensors and sends each simulator in `SIMULATORS` the ones whose kind it
 claims (body: `schemas/fixtures/simulation-start.json`). Every simulator is told, even with an
 empty list — empty means stop, so a removed sensor stops being simulated. Kinds no simulator
-claims, and outdoor sensors, are never sent. Calls run concurrently with a 5 s timeout, all
+claims, and outdoor sensors, are never sent; a router always is, without its room. Calls run concurrently with a 5 s timeout, all
 are tried, then any failure is `502`. `Simulation::new` refuses a kind that is not a device, or
 one claimed twice (doubled readings). No simulator configured → `404`. The body never
 carries coordinates: positions are digital-twin's, not telemetry's.
