@@ -9,9 +9,8 @@ from app.ubus import (
     UbusError,
     UbusState,
     UbusStatusError,
+    connected_count,
     login,
-    stations_hostapd,
-    stations_iwinfo,
 )
 
 URL = "http://ap-a.example/ubus"
@@ -80,20 +79,18 @@ def _ap(**overrides) -> AccessPoint:
         "username": "collector",
         "password": "collector",
         "ifaces": ["wlan0"],
-        "reader": "hostapd",
     }
     fields.update(overrides)
     return AccessPoint(**fields)
 
 
-def _hostapd_rx(rx: int) -> bytes:
-    station = {"signal": -60, "packets": {"rx": rx, "tx": 0}}
-    return _ok({"clients": {"aa:bb:cc:00:00:01": station}})
-
-
-def _clock(*times: float):
-    ticks = iter(times)
-    return lambda: next(ticks)
+def _status_of(*networks: tuple[str, int]) -> bytes:
+    """`hostapd_cli status` as rpcd's `file exec` wraps it: one block per network on the radio."""
+    lines = ["state=ENABLED", "phy=phy0", "num_sta_non_erp=0"]
+    for i, (iface, count) in enumerate(networks):
+        lines += [f"bss[{i}]={iface}", f"bssid[{i}]=02:00:00:00:00:0{i}", f"ssid[{i}]=Office"]
+        lines.append(f"num_sta[{i}]={count}")
+    return _ok({"code": 0, "stdout": "\n".join(lines) + "\n"})
 
 
 def test_login_returns_token_on_success(monkeypatch):
@@ -189,142 +186,66 @@ def test_login_timeout_raises(monkeypatch):
         login(URL, "collector", "collector", timeout=3)
 
 
-def test_stations_hostapd_parses_clients_map(monkeypatch):
-    _mock_urlopen(monkeypatch, body=_ok({"clients": {"AA:BB:CC:00:00:01": {"signal": -55}}}))
+def test_connected_count_asks_the_router_for_a_number_and_nothing_else(monkeypatch):
+    captured = _mock_urlopen(monkeypatch, body=_status_of(("wlan0", 12)))
 
-    result = stations_hostapd(URL, "tok", "wlan0", timeout=3)
-
-    assert result == [("aa:bb:cc:00:00:01", -55, None)]
-
-
-def test_stations_hostapd_reads_the_rx_packet_counter(monkeypatch):
-    _mock_urlopen(monkeypatch, body=_hostapd_rx(120))
-
-    result = stations_hostapd(URL, "tok", "wlan0", timeout=3)
-
-    assert result == [("aa:bb:cc:00:00:01", -60, 120)]
+    assert connected_count(URL, "tok", "wlan0", timeout=3) == 12
+    assert json.loads(captured["request"].data)["params"] == [
+        "tok",
+        "file",
+        "exec",
+        {"command": "/usr/sbin/hostapd_cli", "params": ["-i", "wlan0", "status"]},
+    ]
 
 
-def test_stations_hostapd_addresses_correct_object_and_method(monkeypatch):
-    captured = _mock_urlopen(monkeypatch, body=_ok({"clients": {}}))
+def test_connected_count_ignores_the_radios_other_networks(monkeypatch):
+    _mock_urlopen(monkeypatch, body=_status_of(("wlan0", 12), ("wlan0-guest", 30)))
 
-    stations_hostapd(URL, "tok", "wlan0", timeout=3)
-
-    body = json.loads(captured["request"].data)
-    assert body["params"] == ["tok", "hostapd.wlan0", "get_clients", {}]
+    assert connected_count(URL, "tok", "wlan0-guest", timeout=3) == 30
 
 
-def test_stations_hostapd_skips_malformed_entries(monkeypatch):
-    _mock_urlopen(
-        monkeypatch,
-        body=_ok(
-            {
-                "clients": {
-                    "aa:bb:cc:00:00:01": {"signal": -55},
-                    "aa:bb:cc:00:00:02": {"nosignal": True},
-                    "aa:bb:cc:00:00:03": "not-a-dict",
-                }
-            }
-        ),
-    )
-
-    result = stations_hostapd(URL, "tok", "wlan0", timeout=3)
-
-    assert result == [("aa:bb:cc:00:00:01", -55, None)]
-
-
-def test_stations_hostapd_missing_clients_key_raises(monkeypatch):
-    _mock_urlopen(monkeypatch, body=_ok({}))
+@pytest.mark.parametrize(
+    "body",
+    [
+        _status_of(("wlan1", 12)),
+        _ok({"code": 255, "stderr": "Failed to connect to hostapd"}),
+        _ok({"code": 0, "stdout": "bss[0]=wlan0\n"}),
+        _ok({"code": 0, "stdout": "bss[0]=wlan0\nnum_sta[0]=many\n"}),
+        _ok({}),
+    ],
+    ids=["other-interface", "hostapd-down", "no-count", "not-a-number", "empty"],
+)
+def test_connected_count_without_a_count_raises_rather_than_reading_zero(monkeypatch, body):
+    _mock_urlopen(monkeypatch, body=body)
 
     with pytest.raises(UbusError):
-        stations_hostapd(URL, "tok", "wlan0", timeout=3)
-
-
-def test_stations_iwinfo_parses_results_list(monkeypatch):
-    _mock_urlopen(monkeypatch, body=_ok({"results": [{"mac": "AA:BB:CC:00:00:01", "signal": -40}]}))
-
-    result = stations_iwinfo(URL, "tok", "wlan0", timeout=3)
-
-    assert result == [("aa:bb:cc:00:00:01", -40, 0)]
-
-
-def test_stations_iwinfo_reports_inactive_time_as_idle(monkeypatch):
-    row = {"mac": "AA:BB:CC:00:00:01", "signal": -40, "inactive": 95_000}
-    _mock_urlopen(monkeypatch, body=_ok({"results": [row]}))
-
-    result = stations_iwinfo(URL, "tok", "wlan0", timeout=3)
-
-    assert result == [("aa:bb:cc:00:00:01", -40, 95_000)]
-
-
-def test_stations_iwinfo_addresses_correct_object_and_method(monkeypatch):
-    captured = _mock_urlopen(monkeypatch, body=_ok({"results": []}))
-
-    stations_iwinfo(URL, "tok", "wlan0", timeout=3)
-
-    body = json.loads(captured["request"].data)
-    assert body["params"] == ["tok", "iwinfo", "assoclist", {"device": "wlan0"}]
-
-
-def test_stations_iwinfo_skips_malformed_entries(monkeypatch):
-    _mock_urlopen(
-        monkeypatch,
-        body=_ok(
-            {
-                "results": [
-                    {"mac": "aa:bb:cc:00:00:01", "signal": -40},
-                    {"mac": "aa:bb:cc:00:00:02"},
-                    {"signal": -50},
-                    "not-a-dict",
-                ]
-            }
-        ),
-    )
-
-    result = stations_iwinfo(URL, "tok", "wlan0", timeout=3)
-
-    assert result == [("aa:bb:cc:00:00:01", -40, 0)]
-
-
-def test_stations_iwinfo_missing_results_key_raises(monkeypatch):
-    _mock_urlopen(monkeypatch, body=_ok({}))
-
-    with pytest.raises(UbusError):
-        stations_iwinfo(URL, "tok", "wlan0", timeout=3)
+        connected_count(URL, "tok", "wlan0", timeout=3)
 
 
 def test_session_logs_in_once_and_reuses_cached_token(monkeypatch):
-    hostapd_body = _ok({"clients": {"aa:bb:cc:00:00:01": {"signal": -60}}})
     calls = _mock_sequence(
         monkeypatch,
         _ok({"ubus_rpc_session": "tok1"}),
-        hostapd_body,
-        hostapd_body,
+        _status_of(("wlan0", 12)),
+        _status_of(("wlan0", 13)),
     )
     session = ApSession(_ap(), timeout=3)
 
-    first = session.stations()
-    second = session.stations()
-
-    assert first == [("aa:bb:cc:00:00:01", -60, 0)]
-    assert second == first
+    assert [session.connected(), session.connected()] == [12, 13]
     assert sum(1 for c in calls if _method_of(c) == "login") == 1
 
 
 def test_session_retries_once_on_expired_session(monkeypatch):
-    hostapd_body = _ok({"clients": {"aa:bb:cc:00:00:01": {"signal": -60}}})
     calls = _mock_sequence(
         monkeypatch,
         _ok({"ubus_rpc_session": "tok1"}),
         _status(UbusState.UBUS_STATUS_PERMISSION_DENIED.value),
         _ok({"ubus_rpc_session": "tok2"}),
-        hostapd_body,
+        _status_of(("wlan0", 12)),
     )
     session = ApSession(_ap(), timeout=3)
 
-    result = session.stations()
-
-    assert result == [("aa:bb:cc:00:00:01", -60, 0)]
+    assert session.connected() == 12
     assert sum(1 for c in calls if _method_of(c) == "login") == 2
 
 
@@ -339,7 +260,7 @@ def test_session_raises_after_second_consecutive_permission_denied(monkeypatch):
     session = ApSession(_ap(), timeout=3)
 
     with pytest.raises(UbusStatusError):
-        session.stations()
+        session.connected()
 
     assert len(calls) == 4
 
@@ -355,64 +276,14 @@ def test_session_does_not_retry_on_transport_failure(monkeypatch):
     session = ApSession(_ap(), timeout=3)
 
     with pytest.raises(UbusError):
-        session.stations()
+        session.connected()
 
     assert len(calls) == 2
 
 
-def test_session_aggregates_across_multiple_ifaces(monkeypatch):
-    body_a = _ok({"clients": {"aa:bb:cc:00:00:01": {"signal": -60}}})
-    body_b = _ok({"clients": {"aa:bb:cc:00:00:02": {"signal": -70}}})
-    _mock_sequence(monkeypatch, _ok({"ubus_rpc_session": "tok1"}), body_a, body_b)
-    session = ApSession(_ap(ifaces=["wlan0", "wlan1"]), timeout=3)
+def test_session_adds_up_its_interfaces_even_on_one_radio(monkeypatch):
+    radio = _status_of(("wlan0", 12), ("wlan0-guest", 30))
+    _mock_sequence(monkeypatch, _ok({"ubus_rpc_session": "tok1"}), radio, radio)
+    session = ApSession(_ap(ifaces=["wlan0", "wlan0-guest"]), timeout=3)
 
-    result = session.stations()
-
-    assert sorted(result) == [("aa:bb:cc:00:00:01", -60, 0), ("aa:bb:cc:00:00:02", -70, 0)]
-
-
-def test_session_uses_iwinfo_reader_when_configured(monkeypatch):
-    calls = _mock_sequence(
-        monkeypatch,
-        _ok({"ubus_rpc_session": "tok1"}),
-        _ok({"results": [{"mac": "aa:bb:cc:00:00:01", "signal": -40}]}),
-    )
-    session = ApSession(_ap(reader="iwinfo"), timeout=3)
-
-    result = session.stations()
-
-    assert result == [("aa:bb:cc:00:00:01", -40, 0)]
-    read_call = next(c for c in calls if _method_of(c) != "login")
-    assert json.loads(read_call.data)["params"][1] == "iwinfo"
-
-
-def test_session_hostapd_idle_counts_from_the_last_rx_growth(monkeypatch):
-    login_ok = _ok({"ubus_rpc_session": "tok1"})
-    _mock_sequence(monkeypatch, login_ok, _hostapd_rx(120), _hostapd_rx(120), _hostapd_rx(120))
-    session = ApSession(_ap(), timeout=3, now=_clock(100.0, 160.0, 220.0))
-
-    idle = [session.stations()[0][2] for _ in range(3)]
-
-    assert idle == [0, 60_000, 120_000]
-
-
-@pytest.mark.parametrize("rx", [125, 3], ids=["grown", "reset-by-reassociation"])
-def test_session_hostapd_changed_rx_counter_is_activity(monkeypatch, rx):
-    login_ok = _ok({"ubus_rpc_session": "tok1"})
-    _mock_sequence(monkeypatch, login_ok, _hostapd_rx(120), _hostapd_rx(120), _hostapd_rx(rx))
-    session = ApSession(_ap(), timeout=3, now=_clock(100.0, 160.0, 220.0))
-
-    idle = [session.stations()[0][2] for _ in range(3)]
-
-    assert idle == [0, 60_000, 0]
-
-
-def test_session_hostapd_forgets_a_station_the_ap_stopped_listing(monkeypatch):
-    login_ok = _ok({"ubus_rpc_session": "tok1"})
-    gone = _ok({"clients": {}})
-    _mock_sequence(monkeypatch, login_ok, _hostapd_rx(120), gone, _hostapd_rx(120))
-    session = ApSession(_ap(), timeout=3, now=_clock(100.0, 160.0, 220.0))
-    session.stations()
-    session.stations()
-
-    assert session.stations() == [("aa:bb:cc:00:00:01", -60, 0)]
+    assert session.connected() == 42

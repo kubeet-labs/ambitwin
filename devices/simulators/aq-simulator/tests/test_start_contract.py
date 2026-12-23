@@ -25,7 +25,10 @@ def _body(consumer: str) -> dict:
     return next(c for c in _FIXTURE["cases"] if c["consumer"] == consumer)["body"]
 
 
-@pytest.mark.parametrize("case", _FIXTURE["cases"], ids=lambda c: c["name"])
+_SENT_HERE = [c for c in _FIXTURE["cases"] if c["consumer"] in ("aq-simulator", "any")]
+
+
+@pytest.mark.parametrize("case", _SENT_HERE, ids=lambda c: c["name"])
 def test_every_start_the_fixture_accepts_validates(case):
     config = BuildingConfig.model_validate(case["body"])
     assert config.buildingId == case["body"]["buildingId"]

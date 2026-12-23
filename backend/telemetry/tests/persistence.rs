@@ -5,7 +5,7 @@ use support::{empty_db, fresh_db, seed_building};
 use telemetry::adapters::driven::postgres::{PgBuildings, PgReadings, PgSensors, PgThresholds};
 use telemetry::kernel::ports::{BuildingStore, ReadingStore, SensorStore, ThresholdStore};
 use telemetry::types::building::{RegisteredBuilding, Room};
-use telemetry::types::reading::{BuildingTotal, Reading};
+use telemetry::types::reading::{ConnectedTotal, Reading};
 use telemetry::types::sensor::{Sensor, SensorChanges, SensorUpdate};
 
 const HOUR_MS: i64 = 3_600_000;
@@ -74,44 +74,30 @@ async fn latest_per_room_returns_the_newest_row_for_each_room_and_nothing_else()
     assert_eq!(rows[1].room_id, "r2");
 }
 
-fn devices(building: &str, room: &str, ts_ms: i64, count: u32) -> Reading {
-    Reading {
-        building_id: building.to_owned(),
-        ..reading("total_device_count", room, ts_ms, f64::from(count))
-    }
-}
-
 #[tokio::test]
-async fn a_building_total_sums_each_room_once_at_the_newest_report() {
-    let pool = fresh_db("buildingtotal").await;
-    let readings = PgReadings::new(pool);
+async fn a_connected_total_sums_each_router_once_at_the_newest_tick() {
+    let readings = PgReadings::new(fresh_db("connectedtotal").await);
     let (before, newest) = (BASE_MS, BASE_MS + 5000);
-    readings
-        .insert(&[
-            devices("b1", "r1", before, 5),
-            devices("b1", "gone", before, 9),
-            devices("b1", "r1", newest, 3),
-            devices("b1", "r2", newest, 4),
-            devices("b1", "r2", newest, 4),
-            devices("b2", "r9", newest + 1000, 7),
-        ])
-        .await
-        .unwrap();
+    for (building, ts_ms, counts) in [
+        ("b1", before, vec![("hall", 5), ("gone", 9)]),
+        ("b1", newest, vec![("hall", 3), ("yard", 4)]),
+        ("b1", newest, vec![("hall", 3), ("yard", 4)]),
+        ("b2", newest + 1000, vec![("far", 7)]),
+    ] {
+        readings
+            .insert_router_counts(building, ts_ms, &counts)
+            .await
+            .unwrap();
+    }
 
-    let total = readings
-        .building_total("b1", "total_device_count")
-        .await
-        .unwrap();
-    let never = readings
-        .building_total("b3", "total_device_count")
-        .await
-        .unwrap();
+    let total = readings.connected_total("b1").await.unwrap();
+    let never = readings.connected_total("b3").await.unwrap();
 
     assert_eq!(
         total,
-        Some(BuildingTotal {
+        Some(ConnectedTotal {
             ts_ms: newest,
-            value: 7.0
+            connected: 7
         })
     );
     assert_eq!(never, None);
@@ -501,6 +487,7 @@ fn sensor(id: &str, room: Option<&str>) -> Sensor {
         sensor_id: id.to_owned(),
         name: format!("Sensor {id}"),
         sensor_type: "temperature".to_owned(),
+        area: None,
         driver: Some("tp-simulator".to_owned()),
         endpoint: Some("http://gateway/simulator/tp".to_owned()),
     }
@@ -536,11 +523,13 @@ async fn a_sensor_batch_creates_updates_and_deletes() {
                     SensorUpdate {
                         sensor_id: "s1".to_owned(),
                         name: Some("Renamed".to_owned()),
+                        area: None,
                         room_id: Some(None),
                     },
                     SensorUpdate {
                         sensor_id: "s2".to_owned(),
                         name: None,
+                        area: None,
                         room_id: Some(Some("r2".to_owned())),
                     },
                 ],
@@ -615,6 +604,7 @@ async fn a_sensor_batch_cannot_touch_another_buildings_sensor() {
         update: vec![SensorUpdate {
             sensor_id: "s1".to_owned(),
             name: Some("Hijacked".to_owned()),
+            area: None,
             room_id: None,
         }],
         ..Default::default()
@@ -629,4 +619,117 @@ async fn a_sensor_batch_cannot_touch_another_buildings_sensor() {
     let all = sensors.by_building("b1").await.unwrap();
     assert_eq!(all.len(), 1);
     assert_eq!(all[0].name, "Sensor s1");
+}
+
+fn router(id: &str, area: &str) -> Sensor {
+    Sensor {
+        sensor_type: "router".to_owned(),
+        area: Some(area.to_owned()),
+        ..sensor(id, Some("r1"))
+    }
+}
+
+#[tokio::test]
+async fn existing_routers_get_their_name_as_area_numbered_when_taken() {
+    let pool = empty_db("areafill").await;
+    let migrator = sqlx::migrate!("./migrations");
+    migrator.run_to(8, &pool).await.unwrap();
+    for (building, id, name, kind) in [
+        ("b1", "s1", "Hall", "router"),
+        ("b1", "s2", "Hall", "router"),
+        ("b1", "s3", "Hall 2", "router"),
+        ("b1", "s4", "Hall", "temperature"),
+        ("b2", "s5", "Hall", "router"),
+    ] {
+        sqlx::query(
+            "insert into sensors (building_id, sensor_id, name, sensor_type) values ($1, $2, $3, $4)",
+        )
+        .bind(building)
+        .bind(id)
+        .bind(name)
+        .bind(kind)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+
+    migrator.run(&pool).await.unwrap();
+
+    let areas: Vec<Option<String>> =
+        sqlx::query_scalar("select area from sensors order by sensor_id")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+    let areas: Vec<_> = areas.iter().map(Option::as_deref).collect();
+    assert_eq!(
+        areas,
+        [
+            Some("Hall"),
+            Some("Hall 2"),
+            Some("Hall 2 2"),
+            None,
+            Some("Hall")
+        ]
+    );
+}
+
+#[tokio::test]
+async fn one_batch_swaps_two_areas_and_a_duplicate_is_refused() {
+    let sensors = PgSensors::new(fresh_db("areaswap").await);
+    sensors
+        .apply(
+            "b1",
+            &creating(vec![router("s1", "Hall"), router("s2", "Lab")]),
+        )
+        .await
+        .unwrap();
+    let relabel = |id: &str, area: &str| SensorUpdate {
+        sensor_id: id.to_owned(),
+        name: None,
+        area: Some(area.to_owned()),
+        room_id: None,
+    };
+
+    let swap = SensorChanges {
+        update: vec![relabel("s1", "Lab"), relabel("s2", "Hall")],
+        ..Default::default()
+    };
+    sensors.apply("b1", &swap).await.unwrap();
+    let duplicate = creating(vec![router("s3", "Lab")]);
+    assert!(sensors.apply("b1", &duplicate).await.is_err());
+
+    let mut areas: Vec<_> = sensors
+        .by_building("b1")
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|s| (s.sensor_id, s.area.unwrap()))
+        .collect();
+    areas.sort();
+    assert_eq!(
+        areas,
+        [
+            ("s1".to_owned(), "Lab".to_owned()),
+            ("s2".to_owned(), "Hall".to_owned())
+        ]
+    );
+}
+
+#[tokio::test]
+async fn a_repeated_tick_stores_each_routers_count_once() {
+    let pool = fresh_db("routercounts").await;
+    let readings = PgReadings::new(pool.clone());
+    for _ in 0..2 {
+        readings
+            .insert_router_counts("b1", BASE_MS, &[("s1", 12), ("s2", 0)])
+            .await
+            .unwrap();
+    }
+
+    let stored: Vec<(String, i64)> =
+        sqlx::query_as("select sensor_id, connected from router_counts order by sensor_id")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+    assert_eq!(stored, [("s1".to_owned(), 12), ("s2".to_owned(), 0)]);
 }

@@ -2,7 +2,7 @@ use super::to_timestamp;
 use crate::adapters::metrics;
 use crate::kernel::ports::ReadingStore;
 use crate::types::query::Bucket;
-use crate::types::reading::{BuildingTotal, Reading};
+use crate::types::reading::{ConnectedTotal, Reading};
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use sqlx::{PgPool, Row};
@@ -61,6 +61,31 @@ impl ReadingStore for PgReadings {
         Ok(())
     }
 
+    async fn insert_router_counts(
+        &self,
+        building_id: &str,
+        ts_ms: i64,
+        counts: &[(&str, u32)],
+    ) -> anyhow::Result<()> {
+        let (routers, connected): (Vec<&str>, Vec<i64>) = counts
+            .iter()
+            .map(|(router, connected)| (*router, i64::from(*connected)))
+            .unzip();
+        sqlx::query(
+            "insert into router_counts (building_id, sensor_id, ts, connected)
+             select $1, sensor_id, $2, connected
+             from unnest($3::text[], $4::bigint[]) as counted(sensor_id, connected)
+             on conflict do nothing",
+        )
+        .bind(building_id)
+        .bind(to_timestamp(ts_ms))
+        .bind(&routers)
+        .bind(&connected)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
     async fn latest(
         &self,
         building_id: &str,
@@ -99,32 +124,19 @@ impl ReadingStore for PgReadings {
         Ok(rows.iter().map(|row| self.construct(row)).collect())
     }
 
-    async fn building_total(
-        &self,
-        building_id: &str,
-        metric: &str,
-    ) -> anyhow::Result<Option<BuildingTotal>> {
-        // distinct on room: a report delivered twice must not double the total.
+    async fn connected_total(&self, building_id: &str) -> anyhow::Result<Option<ConnectedTotal>> {
         let row = sqlx::query(
-            "with newest as (
-                 select max(ts) as ts from readings where building_id = $1 and metric = $2
-             ),
-             rooms as (
-                 select distinct on (room_id) r.ts, r.value
-                 from readings r, newest
-                 where r.building_id = $1 and r.metric = $2 and r.ts = newest.ts
-                 order by room_id
-             )
-             select min(ts) as ts, sum(value) as total from rooms",
+            "select ts, sum(connected)::bigint as connected from router_counts
+             where building_id = $1
+               and ts = (select max(ts) from router_counts where building_id = $1)
+             group by ts",
         )
         .bind(building_id)
-        .bind(metric)
-        .fetch_one(&self.pool)
+        .fetch_optional(&self.pool)
         .await?;
-        let ts: Option<DateTime<Utc>> = row.get("ts");
-        Ok(ts.map(|ts| BuildingTotal {
-            ts_ms: ts.timestamp_millis(),
-            value: row.get::<Option<f64>, _>("total").unwrap_or_default(),
+        Ok(row.map(|row| ConnectedTotal {
+            ts_ms: row.get::<DateTime<Utc>, _>("ts").timestamp_millis(),
+            connected: row.get("connected"),
         }))
     }
 

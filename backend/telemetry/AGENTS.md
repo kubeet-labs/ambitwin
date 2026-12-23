@@ -74,10 +74,11 @@ changing the scheme breaks both sides at once, by design. The Go services' inter
 
 **A Wi-Fi tick is checked, counted, then dropped.** `POST /telemetry/observations` parses
 `twin_schema::WifiObservations`, refuses unknown fields and anything `problems()` names (`400`,
-nothing stored), then counts phones per router room into `total_device_count` /
-`ratio_device_count` through `Ingest` (one phone once, in its loudest router's room; an answered
-empty room is `0`, an unanswered one reports nothing). Same signature check as ingest. The tick
-goes no further: only the counts are stored or published, never a token.
+nothing stored), stores each known router's count in `router_counts` (by sensor id, so a renamed
+`area` keeps its history; kept 14 days), then adds the routers' counts up per room into `total_device_count` /
+`ratio_device_count` through `Ingest` (a router that answered with nobody connected is `0`, one that
+failed is absent and reports nothing). Same signature check as ingest. No phone identity arrives, so
+a phone still listed by the router it left counts twice until that router drops it.
 
 **Room thresholds are written as a batch.** `PATCH /thresholds/{sensorType}/buildings/{id}/rooms`
 takes `{roomId: {"max": n}}` and validates every entry before writing any, so one bad end rejects
@@ -90,13 +91,13 @@ delete}`, validates every item before writing, returns `422` with per-item `{ref
 message}` and writes nothing if any item is bad, else applies all in one transaction. Ids are server-generated UUIDs;
 `room_id` null = outdoors. Positions live in digital-twin, never here. Actions find the
 device by `(building_id, sensor_id)` — never by room, or an outdoor or moved sensor is
-unreachable.
+unreachable. A router must name the `area` it covers, unique in its building; no other device has one.
 
 **Simulators are told what to simulate at start, and only then.** `PUT /simulation/buildings/{id}`
 reads the building's sensors and sends each simulator in `SIMULATORS` the ones whose kind it
 claims (body: `schemas/fixtures/simulation-start.json`). Every simulator is told, even with an
 empty list — empty means stop, so a removed sensor stops being simulated. Kinds no simulator
-claims, and outdoor sensors, are never sent. Calls run concurrently with a 5 s timeout, all
+claims, and outdoor sensors, are never sent; a router always is, without its room. Calls run concurrently with a 5 s timeout, all
 are tried, then any failure is `502`. `Simulation::new` refuses a kind that is not a device, or
 one claimed twice (doubled readings). No simulator configured → `404`. The body never
 carries coordinates: positions are digital-twin's, not telemetry's.
@@ -124,6 +125,6 @@ that needs the hourly rollup calls `refresh_continuous_aggregate` itself.
 `POST /device-keys/buildings/{id}` to revoke. Read uncached, so a rotation holds on every replica.
 `TELEMETRY_INGEST_SECRET` is the optional shared key that signs for any building — dev only.
 
-**A building's connected devices are summed here, never by a client.** `Readings::building_total`
-sums a metric over the rooms at the building's newest report, each room once
-(`GET /connected-devices/buildings/{id}`). Only a count adds up: never route an average through it.
+**A building's connected devices are summed here, never by a client.** `Readings::connected_total`
+sums `router_counts` at the building's newest tick, every router, in a room or not
+(`GET /connected-devices/buildings/{id}`). The per-room metrics leave out a router with no room.

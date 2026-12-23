@@ -1,12 +1,14 @@
 use std::collections::BTreeMap;
 
-/// A sensor as a simulator sees it: always in a room, because readings are room-keyed.
+/// A sensor as a simulator sees it: in a room, because readings are room-keyed, or a router.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SimulatedSensor {
     pub sensor_id: String,
     pub sensor_type: String,
-    pub room_id: String,
+    /// `None` for a router: it only counts phones, wherever it is.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub room_id: Option<String>,
 }
 
 /// A simulator and the device kinds it produces readings for.
@@ -20,6 +22,6 @@ pub struct SimulatorSpec {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct SimulationPlan {
     pub by_simulator: BTreeMap<String, Vec<SimulatedSensor>>,
-    /// Sensors no simulator takes: kinds nobody claims, and outdoor sensors.
+    /// Sensors no simulator takes: kinds nobody claims, and outdoor sensors that are not routers.
     pub unsimulated: Vec<String>,
 }

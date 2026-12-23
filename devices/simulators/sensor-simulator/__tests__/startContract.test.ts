@@ -40,7 +40,11 @@ beforeEach(() => {
 });
 
 describe("the start body telemetry sends", () => {
-  it.each(fixture.cases.map((c) => [c.name, c.body] as const))(
+  const sentHere = fixture.cases.filter((c) =>
+    ["sensor-simulator", "any"].includes(c.consumer),
+  );
+
+  it.each(sentHere.map((c) => [c.name, c.body] as const))(
     "parses %s",
     (_name, body) => {
       expect(parseStart(body)).toEqual(body);

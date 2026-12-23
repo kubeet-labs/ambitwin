@@ -1,5 +1,6 @@
 use crate::kernel::devices::DeviceCatalog;
 use crate::kernel::ports::{BuildingStore, DispatchError, SensorStore, SimulatorControl};
+use crate::kernel::sensors::ROUTER;
 use crate::types::error::DomainError;
 use crate::types::sensor::Sensor;
 use crate::types::simulation::{SimulatedSensor, SimulationPlan, SimulatorSpec};
@@ -65,15 +66,17 @@ impl Simulation {
                 .simulators
                 .iter()
                 .find(|simulator| simulator.kinds.contains(&sensor.sensor_type));
-            match (owner, &sensor.room_id) {
-                (Some(simulator), Some(room_id)) => plan
+            let is_router = sensor.sensor_type == ROUTER;
+            let room_id = sensor.room_id.clone().filter(|_| !is_router);
+            match owner {
+                Some(simulator) if is_router || room_id.is_some() => plan
                     .by_simulator
                     .entry(simulator.name.clone())
                     .or_default()
                     .push(SimulatedSensor {
                         sensor_id: sensor.sensor_id.clone(),
                         sensor_type: sensor.sensor_type.clone(),
-                        room_id: room_id.clone(),
+                        room_id,
                     }),
                 _ => plan.unsimulated.push(sensor.sensor_id.clone()),
             }
@@ -227,6 +230,7 @@ mod tests {
             sensor_id: id.to_owned(),
             name: id.to_owned(),
             sensor_type: kind.to_owned(),
+            area: None,
             driver: None,
             endpoint: None,
         }
@@ -236,7 +240,7 @@ mod tests {
         SimulatedSensor {
             sensor_id: id.to_owned(),
             sensor_type: kind.to_owned(),
-            room_id: room.to_owned(),
+            room_id: Some(room.to_owned()),
         }
     }
 
@@ -328,7 +332,7 @@ mod tests {
     }
 
     #[test]
-    fn a_router_is_sent_to_no_simulator() {
+    fn a_kind_no_simulator_claims_is_not_sent() {
         let h = harness(both(), vec![], FakeSimulators::default());
         let plan = h.simulation.plan(&[sensor("rt1", "router", Some("r1"))]);
         assert!(plan.by_simulator.values().all(Vec::is_empty));
@@ -336,7 +340,30 @@ mod tests {
     }
 
     #[test]
-    fn an_outdoor_sensor_is_never_sent() {
+    fn every_router_is_sent_without_its_room() {
+        let h = harness(
+            vec![spec("ap-simulator", &[ROUTER])],
+            vec![],
+            FakeSimulators::default(),
+        );
+        let plan = h.simulation.plan(&[
+            sensor("hall", ROUTER, Some("r1")),
+            sensor("yard", ROUTER, None),
+        ]);
+        let router = |id: &str| SimulatedSensor {
+            sensor_id: id.to_owned(),
+            sensor_type: ROUTER.to_owned(),
+            room_id: None,
+        };
+        assert_eq!(
+            plan.by_simulator["ap-simulator"],
+            vec![router("hall"), router("yard")]
+        );
+        assert!(plan.unsimulated.is_empty());
+    }
+
+    #[test]
+    fn an_outdoor_sensor_other_than_a_router_is_never_sent() {
         let h = harness(both(), vec![], FakeSimulators::default());
         let plan = h.simulation.plan(&[sensor("t1", "temperature", None)]);
         assert!(plan.by_simulator.values().all(Vec::is_empty));

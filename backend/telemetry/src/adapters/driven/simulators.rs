@@ -159,31 +159,33 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn start_posts_the_body_the_fixture_pins() {
-        let body = fixture_case("sensor-simulator");
-        let sensors: Vec<SimulatedSensor> = body["sensors"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|s| SimulatedSensor {
-                sensor_id: s["sensorId"].as_str().unwrap().to_owned(),
-                sensor_type: s["sensorType"].as_str().unwrap().to_owned(),
-                room_id: s["roomId"].as_str().unwrap().to_owned(),
-            })
-            .collect();
-        let server = MockServer::start().await;
-        Mock::given(method("POST"))
-            .and(path("/control/start"))
-            .and(body_json(&body))
-            .respond_with(ResponseTemplate::new(200))
-            .expect(1)
-            .mount(&server)
-            .await;
+    async fn start_posts_the_bodies_the_fixture_pins() {
+        for consumer in ["sensor-simulator", "ap-simulator"] {
+            let body = fixture_case(consumer);
+            let sensors: Vec<SimulatedSensor> = body["sensors"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|s| SimulatedSensor {
+                    sensor_id: s["sensorId"].as_str().unwrap().to_owned(),
+                    sensor_type: s["sensorType"].as_str().unwrap().to_owned(),
+                    room_id: s["roomId"].as_str().map(str::to_owned),
+                })
+                .collect();
+            let server = MockServer::start().await;
+            Mock::given(method("POST"))
+                .and(path("/control/start"))
+                .and(body_json(&body))
+                .respond_with(ResponseTemplate::new(200))
+                .expect(1)
+                .mount(&server)
+                .await;
 
-        simulators(&server, Duration::from_secs(5))
-            .start("sim", body["buildingId"].as_str().unwrap(), &sensors)
-            .await
-            .unwrap();
+            simulators(&server, Duration::from_secs(5))
+                .start("sim", body["buildingId"].as_str().unwrap(), &sensors)
+                .await
+                .unwrap();
+        }
     }
 
     #[tokio::test]

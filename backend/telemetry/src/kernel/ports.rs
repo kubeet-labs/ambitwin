@@ -1,7 +1,7 @@
 use crate::types::building::{BuildingNames, RegisteredBuilding};
 use crate::types::event::AlertPayload;
 use crate::types::query::Bucket;
-use crate::types::reading::{BuildingTotal, Reading};
+use crate::types::reading::{ConnectedTotal, Reading};
 use crate::types::sensor::{Command, Sensor, SensorChanges};
 use crate::types::simulation::SimulatedSensor;
 use crate::types::threshold::{Bounds, TemperatureLimits};
@@ -10,6 +10,14 @@ use async_trait::async_trait;
 #[async_trait]
 pub trait ReadingStore: Send + Sync {
     async fn insert(&self, readings: &[Reading]) -> anyhow::Result<()>;
+
+    /// Phones each router reported at one tick, by router id; a repeated tick is stored once.
+    async fn insert_router_counts(
+        &self,
+        building_id: &str,
+        ts_ms: i64,
+        counts: &[(&str, u32)],
+    ) -> anyhow::Result<()>;
 
     async fn latest(
         &self,
@@ -24,12 +32,8 @@ pub trait ReadingStore: Send + Sync {
         metric: &str,
     ) -> anyhow::Result<Vec<Reading>>;
 
-    /// Sum over rooms at the building's newest timestamp for `metric`, each room once.
-    async fn building_total(
-        &self,
-        building_id: &str,
-        metric: &str,
-    ) -> anyhow::Result<Option<BuildingTotal>>;
+    /// Sum over routers at the building's newest tick; `None` when none ever reported.
+    async fn connected_total(&self, building_id: &str) -> anyhow::Result<Option<ConnectedTotal>>;
 
     async fn series(
         &self,

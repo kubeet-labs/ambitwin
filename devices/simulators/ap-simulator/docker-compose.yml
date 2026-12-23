@@ -4,8 +4,5 @@ services:
     image: ghcr.io/kubeet-labs/ambitwin-ap-simulator:${STACK_VERSION:-dev}
     build:
       context: .
-    environment:
-      - DIGITAL_TWIN_URL=http://digital-twin:3000
-      - AP_SIM_PHONES_PER_ROOM=${AP_SIM_PHONES_PER_ROOM:-4}
     ports:
       - "3003:3000"

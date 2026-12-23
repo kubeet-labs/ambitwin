@@ -1,9 +1,9 @@
 {
-  "description": "What GET /telemetry/connected-devices/buildings/{buildingId} answers: every device connected in the building at its newest report. Built by telemetry (Rust); read by the frontend.",
+  "description": "What GET /telemetry/connected-devices/buildings/{buildingId} answers: every device connected in the building at its newest tick. Built by telemetry (Rust); read by the frontend.",
   "rules": {
-    "totalDeviceCount": "The sum of the building's rooms' totalDeviceCount at the newest timestamp any room reported it. A router counts the devices it hears, wherever they stand, so the building total is the figure that means what it says.",
-    "timestamp": "That newest report, epoch milliseconds. A room whose last report is older is left out: its router was removed or moved.",
-    "rooms": "Each room counts once at that timestamp, so a report delivered twice does not double the total.",
+    "totalDeviceCount": "The sum over all the building's routers, in a room or not, at its newest tick. A router counts the devices it serves, wherever they stand, so the building total is the figure that means what it says.",
+    "timestamp": "That newest tick, epoch milliseconds. A router missing from it is left out: it failed or was removed.",
+    "routers": "Each router counts once at that timestamp, so a tick delivered twice does not double the total.",
     "absent": "A building that never reported a device count answers 404, not zero: nobody measured it."
   },
   "cases": [

@@ -10,7 +10,7 @@ use crate::types::plugin::{
     ActionSpec, Aggregation, FieldKind, FieldSpec, LimitSpec, MAX, Metric, MetricDescriptor,
 };
 use crate::types::query::Bucket;
-use crate::types::reading::{BuildingTotal, Reading};
+use crate::types::reading::{ConnectedTotal, Reading};
 use crate::types::sensor::{Command, Sensor, SensorChanges};
 use crate::types::simulation::SimulatedSensor;
 use crate::types::threshold::{self, Bounds, RoomTemperatureLimit, TemperatureLimits};
@@ -80,6 +80,8 @@ pub struct SeriesCall {
 #[derive(Default)]
 pub struct FakeReadings {
     pub inserted: Mutex<Vec<Reading>>,
+    /// (building, router, ts, connected)
+    pub router_counts: Mutex<Vec<(String, String, i64, u32)>>,
     pub rows: Vec<Reading>,
     pub series: Vec<Bucket>,
     pub series_calls: Mutex<Vec<SeriesCall>>,
@@ -96,6 +98,25 @@ impl ReadingStore for FakeReadings {
             .lock()
             .unwrap()
             .extend(readings.iter().cloned());
+        Ok(())
+    }
+
+    async fn insert_router_counts(
+        &self,
+        building_id: &str,
+        ts_ms: i64,
+        counts: &[(&str, u32)],
+    ) -> anyhow::Result<()> {
+        if self.refuse {
+            anyhow::bail!("readings refused");
+        }
+        self.router_counts
+            .lock()
+            .unwrap()
+            .extend(counts.iter().map(|(router, connected)| {
+                let (building, router) = (building_id.to_owned(), (*router).to_owned());
+                (building, router, ts_ms, *connected)
+            }));
         Ok(())
     }
 
@@ -140,27 +161,23 @@ impl ReadingStore for FakeReadings {
         Ok(newest)
     }
 
-    async fn building_total(
-        &self,
-        building_id: &str,
-        metric: &str,
-    ) -> anyhow::Result<Option<BuildingTotal>> {
+    async fn connected_total(&self, building_id: &str) -> anyhow::Result<Option<ConnectedTotal>> {
         if self.refuse {
             anyhow::bail!("readings refused");
         }
-        let rows: Vec<&Reading> = self
-            .rows
-            .iter()
-            .filter(|r| r.building_id == building_id && r.metric == metric)
-            .collect();
-        let Some(ts_ms) = rows.iter().map(|r| r.ts_ms).max() else {
-            return Ok(None);
+        let counts = self.router_counts.lock().unwrap();
+        let ours = || {
+            counts
+                .iter()
+                .filter(|(building, ..)| building == building_id)
         };
-        let mut rooms: Vec<&Reading> = rows.into_iter().filter(|r| r.ts_ms == ts_ms).collect();
-        rooms.sort_by(|a, b| a.room_id.cmp(&b.room_id));
-        rooms.dedup_by(|a, b| a.room_id == b.room_id);
-        let value = rooms.iter().map(|r| r.value).sum();
-        Ok(Some(BuildingTotal { ts_ms, value }))
+        Ok(ours().map(|(_, _, ts_ms, _)| *ts_ms).max().map(|newest| {
+            let at_newest = ours().filter(|(_, _, ts_ms, _)| *ts_ms == newest);
+            ConnectedTotal {
+                ts_ms: newest,
+                connected: at_newest.map(|(.., connected)| i64::from(*connected)).sum(),
+            }
+        }))
     }
 
     async fn series(
@@ -344,6 +361,9 @@ impl SensorStore for FakeSensors {
                 .ok_or_else(|| anyhow::anyhow!("unknown sensor {}", update.sensor_id))?;
             if let Some(name) = &update.name {
                 sensor.name = name.clone();
+            }
+            if let Some(area) = &update.area {
+                sensor.area = Some(area.clone());
             }
             if let Some(room_id) = &update.room_id {
                 sensor.room_id = room_id.clone();

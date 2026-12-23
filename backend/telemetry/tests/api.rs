@@ -470,7 +470,7 @@ fn now_s() -> i64 {
 }
 
 #[tokio::test]
-async fn a_collector_reads_every_indoor_router_with_its_address_and_no_login() {
+async fn a_collector_reads_every_router_with_its_address_and_no_login() {
     let app = sensor_app("collector").await;
     let (_, created) = app
         .send_json(
@@ -478,10 +478,10 @@ async fn a_collector_reads_every_indoor_router_with_its_address_and_no_login() {
             SENSORS_B1,
             Some(&staff()),
             json!({ "create": [
-                { "ref": "hall", "name": "Hall AP", "sensorType": "router", "roomId": "r1",
+                { "ref": "hall", "name": "Hall AP", "sensorType": "router", "area": "Hall", "roomId": "r1",
                   "driver": "openwrt-hostapd", "endpoint": "http://10.0.4.12/ubus" },
-                { "ref": "lab", "name": "Lab AP", "sensorType": "router", "roomId": "r2" },
-                { "ref": "yard", "name": "Yard AP", "sensorType": "router", "roomId": null },
+                { "ref": "lab", "name": "Lab AP", "sensorType": "router", "area": "Lab", "roomId": "r2" },
+                { "ref": "yard", "name": "Yard AP", "sensorType": "router", "area": "Yard", "roomId": null },
                 { "ref": "t", "name": "Thermostat", "sensorType": "temperature", "roomId": "r1" },
             ]}),
         )
@@ -501,6 +501,7 @@ async fn a_collector_reads_every_indoor_router_with_its_address_and_no_login() {
         json!({ "sensorId": id("hall"), "roomId": "r1",
                 "driver": "openwrt-hostapd", "endpoint": "http://10.0.4.12/ubus" }),
         json!({ "sensorId": id("lab"), "roomId": "r2" }),
+        json!({ "sensorId": id("yard") }),
     ];
     routers.sort_by_key(|router| router["sensorId"].as_str().unwrap().to_owned());
 
@@ -513,41 +514,8 @@ async fn a_collector_reads_every_indoor_router_with_its_address_and_no_login() {
     );
 }
 
-fn devices_tick(ts_ms: i64, rooms: &[(&str, u32)]) -> serde_json::Value {
-    json!({
-        "buildingId": "b1",
-        "readings": rooms.iter().map(|(room, count)| json!({
-            "type": "total_device_count", "roomId": room,
-            "timestamp": ts_ms, "value": count
-        })).collect::<Vec<_>>(),
-    })
-}
-
 const CONNECTED_B1: &str = "/connected-devices/buildings/b1";
 const CONNECTED_WIRE: &str = include_str!("../../../schemas/fixtures/connected-devices.json");
-
-#[tokio::test]
-async fn a_building_answers_its_connected_devices_at_the_newest_report() {
-    let app = sensor_app("connected").await;
-    app.ingest(devices_tick(BASE_MS, &[("r1", 5), ("r2", 2)]))
-        .await;
-    app.ingest(devices_tick(BASE_MS + 5000, &[("r1", 3)])).await;
-
-    let (status, body) = app.get(CONNECTED_B1, Some(&customer())).await;
-
-    assert_eq!(status, StatusCode::OK);
-    assert_eq!(
-        body,
-        json!({ "buildingId": "b1", "totalDeviceCount": 3, "timestamp": BASE_MS + 5000 })
-    );
-    let wire: serde_json::Value = serde_json::from_str(CONNECTED_WIRE).unwrap();
-    let pinned = wire["cases"][0]["body"].as_object().unwrap();
-    let served = body.as_object().unwrap();
-    assert!(
-        served.keys().eq(pinned.keys()),
-        "served {served:?}, pinned {pinned:?}"
-    );
-}
 
 #[tokio::test]
 async fn connected_devices_are_not_found_before_any_report_and_forbidden_to_outsiders() {
@@ -632,7 +600,7 @@ async fn a_building_key_reads_only_its_own_routers() {
             "POST",
             &format!("/sensors/buildings/{building}"),
             Some(&staff()),
-            json!({ "create": [{ "ref": "ap", "name": "AP", "sensorType": "router", "roomId": room }] }),
+            json!({ "create": [{ "ref": "ap", "name": "AP", "sensorType": "router", "area": "AP", "roomId": room }] }),
         )
         .await;
     }
@@ -739,13 +707,14 @@ async fn a_router_is_registered_as_one_device() {
             "POST",
             SENSORS_B1,
             Some(&staff()),
-            json!({ "create": [{ "ref": "d1", "name": "Hall AP", "sensorType": "router", "roomId": "r1" }] }),
+            json!({ "create": [{ "ref": "d1", "name": "Hall AP", "sensorType": "router", "area": "Hall", "roomId": "r1" }] }),
         )
         .await;
     assert_eq!(status, StatusCode::OK);
 
     let (_, list) = app.get(SENSORS_B1, Some(&customer())).await;
     assert_eq!(list["data"][0]["sensorType"], "router");
+    assert_eq!(list["data"][0]["area"], "Hall");
 }
 
 #[tokio::test]
@@ -1152,9 +1121,8 @@ async fn a_wifi_tick_unsigned_or_signed_for_another_building_is_unauthorized() {
     assert_eq!(unsigned, StatusCode::UNAUTHORIZED);
 }
 
-// The collector no longer counts: a phone two routers list is one phone, in the louder one's room.
 #[tokio::test]
-async fn a_wifi_tick_counts_each_rooms_phones_once() {
+async fn a_wifi_tick_counts_per_room_and_every_router_in_the_building_total() {
     let app = sensor_app("observations_counts").await;
     let (_, created) = app
         .send_json(
@@ -1162,8 +1130,9 @@ async fn a_wifi_tick_counts_each_rooms_phones_once() {
             SENSORS_B1,
             Some(&staff()),
             json!({ "create": [
-                { "ref": "hall", "name": "Hall AP", "sensorType": "router", "roomId": "r1" },
-                { "ref": "lab", "name": "Lab AP", "sensorType": "router", "roomId": "r2" },
+                { "ref": "hall", "name": "Hall AP", "sensorType": "router", "area": "Hall", "roomId": "r1" },
+                { "ref": "lab", "name": "Lab AP", "sensorType": "router", "area": "Lab", "roomId": "r2" },
+                { "ref": "yard", "name": "Yard AP", "sensorType": "router", "area": "Yard", "roomId": null },
             ]}),
         )
         .await;
@@ -1174,18 +1143,14 @@ async fn a_wifi_tick_counts_each_rooms_phones_once() {
             .iter()
             .find(|c| c["ref"] == reference)
             .unwrap()["sensorId"]
-            .clone()
+            .as_str()
+            .unwrap()
+            .to_owned()
     };
     let tick = json!({
         "buildingId": "b1",
         "tick": BASE_MS,
-        "answered": [id("hall"), id("lab")],
-        "connected": [
-            { "token": "aaaaaaaaaaaaaaaa", "router": id("hall"), "signal": -70 },
-            { "token": "aaaaaaaaaaaaaaaa", "router": id("lab"), "signal": -60 },
-            { "token": "bbbbbbbbbbbbbbbb", "router": id("hall"), "signal": -65 },
-            { "token": "cccccccccccccccc", "router": id("lab"), "signal": -66 },
-        ],
+        "connected": { id("hall"): 1, id("lab"): 2, id("yard"): 4 },
         "devicesPerPerson": 1.4,
     });
 
@@ -1195,7 +1160,14 @@ async fn a_wifi_tick_counts_each_rooms_phones_once() {
     let (_, total) = app.get(CONNECTED_B1, Some(&customer())).await;
     assert_eq!(
         total,
-        json!({ "buildingId": "b1", "totalDeviceCount": 3, "timestamp": BASE_MS })
+        json!({ "buildingId": "b1", "totalDeviceCount": 7, "timestamp": BASE_MS })
+    );
+    let wire: serde_json::Value = serde_json::from_str(CONNECTED_WIRE).unwrap();
+    let pinned = wire["cases"][0]["body"].as_object().unwrap();
+    let served = total.as_object().unwrap();
+    assert!(
+        served.keys().eq(pinned.keys()),
+        "served {served:?}, pinned {pinned:?}"
     );
     let latest = |metric: &str, room: &str| format!("/{metric}/latest?building=b1&roomId={room}");
     let (_, lab) = app
@@ -1446,7 +1418,7 @@ async fn starting_sends_each_simulator_only_the_room_sensors_it_simulates() {
             json!({ "create": [
                 { "ref": "t", "name": "Lab thermostat", "sensorType": "temperature", "roomId": "r1" },
                 { "ref": "a", "name": "Aula AQ", "sensorType": "air_quality", "roomId": "r2" },
-                { "ref": "rt", "name": "Hall AP", "sensorType": "router", "roomId": "r1" },
+                { "ref": "rt", "name": "Hall AP", "sensorType": "router", "area": "Hall", "roomId": "r1" },
                 { "ref": "o", "name": "Roof thermometer", "sensorType": "temperature", "roomId": null },
             ]}),
         )

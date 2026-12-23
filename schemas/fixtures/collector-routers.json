@@ -1,9 +1,9 @@
 {
   "description": "What GET /telemetry/collector answers: every router a collector may poll, grouped by building. Built by telemetry (Rust) from its sensors; parsed by ap-collector (Python).",
   "rules": {
-    "buildings": "Only buildings with at least one router in a room. Empty when there are none.",
-    "roomId": "Always a room: a reading is room-keyed, so an outdoor router is never sent.",
-    "driver": "Optional. The device model; the collector picks its ubus reader from it (openwrt-iwinfo, else hostapd).",
+    "buildings": "Only buildings with at least one router. Empty when there are none.",
+    "roomId": "Optional. Absent for a router outside every room: it is polled all the same and counts in the building's total.",
+    "driver": "Optional. The device model. Informational: the collector reads every router the same way.",
     "endpoint": "Optional. The router's ubus URL on the site network. Absent until someone sets it; a collector may fill it from its own endpointTemplate.",
     "credentials": "Never. Router logins stay in the collector's local config; the platform stores addresses only."
   },
@@ -24,6 +24,10 @@
               {
                 "sensorId": "f7081920-3b4c-4d5e-9f60-718293a4b5c6",
                 "roomId": "room-lab-2"
+              },
+              {
+                "sensorId": "192a3b4c-5d6e-4f70-8192-a3b4c5d6e7f8",
+                "endpoint": "http://10.0.4.90/ubus"
               }
             ]
           },
@@ -50,8 +54,8 @@
   ],
   "rejected": [
     {
-      "name": "an outdoor router",
-      "reason": "roomId: must be a room; readings are room-keyed",
+      "name": "a null room",
+      "reason": "roomId: absent, not null, for a router outside every room",
       "body": {
         "buildings": [
           {

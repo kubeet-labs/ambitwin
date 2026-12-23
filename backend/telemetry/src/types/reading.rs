@@ -8,9 +8,9 @@ pub struct Reading {
     pub value: f64,
 }
 
-/// One metric summed over a building's rooms at its newest report.
+/// Phones on all of a building's routers at its newest tick.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct BuildingTotal {
+pub struct ConnectedTotal {
     pub ts_ms: i64,
-    pub value: f64,
+    pub connected: i64,
 }

@@ -17,7 +17,10 @@ _FIXTURE = json.loads(
 )
 
 
-@pytest.mark.parametrize("case", _FIXTURE["cases"], ids=lambda c: c["name"])
+_SENT_HERE = [c for c in _FIXTURE["cases"] if c["consumer"] in ("ap-simulator", "any")]
+
+
+@pytest.mark.parametrize("case", _SENT_HERE, ids=lambda c: c["name"])
 def test_every_start_the_fixture_accepts_validates(case):
     start = BuildingStart.model_validate(case["body"])
     assert start.model_dump(exclude_none=True) == case["body"]

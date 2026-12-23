@@ -2,7 +2,7 @@ use crate::kernel::ports::{Clock, ReadingStore};
 use crate::kernel::registry::PluginRegistry;
 use crate::types::error::DomainError;
 use crate::types::query::{AggMode, Bucket, TimeRange};
-use crate::types::reading::{BuildingTotal, Reading};
+use crate::types::reading::{ConnectedTotal, Reading};
 use std::sync::Arc;
 
 pub struct DashboardQuery<'a> {
@@ -48,18 +48,13 @@ impl Readings {
         Ok(self.store.latest_per_room(building_id, metric).await?)
     }
 
-    /// `metric` summed over the building's rooms at its newest report; only a count adds up.
-    pub async fn building_total(
-        &self,
-        metric: &str,
-        building_id: &str,
-    ) -> Result<BuildingTotal, DomainError> {
-        self.registry.require(metric)?;
+    /// Phones on all of the building's routers, in a room or not, at its newest tick.
+    pub async fn connected_total(&self, building_id: &str) -> Result<ConnectedTotal, DomainError> {
         self.store
-            .building_total(building_id, metric)
+            .connected_total(building_id)
             .await?
             .ok_or_else(|| {
-                DomainError::NotFound(format!("no {metric} data found for {building_id}"))
+                DomainError::NotFound(format!("no router of {building_id} ever reported"))
             })
     }
 
@@ -108,52 +103,37 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_building_total_sums_every_room_at_the_newest_report_only() {
+    async fn a_connected_total_sums_every_router_at_the_newest_tick_only() {
+        let row = |building: &str, router: &str, ts_ms, connected| {
+            (building.to_owned(), router.to_owned(), ts_ms, connected)
+        };
         let h = harness(FakeReadings {
-            rows: vec![
-                reading("fake", "b1", "r1", 10, 5.0),
-                reading("fake", "b1", "r1", 40, 3.0),
-                reading("fake", "b1", "r2", 40, 4.0),
-                reading("fake", "b1", "gone", 10, 9.0),
-                reading("fake", "b2", "r9", 50, 7.0),
-            ],
+            router_counts: std::sync::Mutex::new(vec![
+                row("b1", "hall", 10, 5),
+                row("b1", "gone", 10, 9),
+                row("b1", "hall", 40, 3),
+                row("b1", "yard", 40, 4),
+                row("b2", "far", 50, 7),
+            ]),
             ..Default::default()
         });
 
-        let total = h.readings.building_total("fake", "b1").await.unwrap();
+        let total = h.readings.connected_total("b1").await.unwrap();
 
         assert_eq!(
             total,
-            BuildingTotal {
+            ConnectedTotal {
                 ts_ms: 40,
-                value: 7.0
+                connected: 7
             }
         );
     }
 
     #[tokio::test]
-    async fn a_report_delivered_twice_counts_each_room_once() {
-        let h = harness(FakeReadings {
-            rows: vec![
-                reading("fake", "b1", "r1", 40, 3.0),
-                reading("fake", "b1", "r1", 40, 3.0),
-                reading("fake", "b1", "r2", 40, 4.0),
-            ],
-            ..Default::default()
-        });
-
-        let total = h.readings.building_total("fake", "b1").await.unwrap();
-
-        assert_eq!(total.value, 7.0);
-    }
-
-    #[tokio::test]
     async fn a_building_that_never_reported_has_no_total() {
         let h = harness(FakeReadings::default());
-        let missing = h.readings.building_total("fake", "b1").await.unwrap_err();
-        let unknown = h.readings.building_total("nope", "b1").await.unwrap_err();
+        let missing = h.readings.connected_total("b1").await.unwrap_err();
         assert!(matches!(missing, DomainError::NotFound(_)));
-        assert!(matches!(unknown, DomainError::NotFound(_)));
     }
 
     fn query(metric: &'static str) -> DashboardQuery<'static> {

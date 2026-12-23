@@ -7,7 +7,6 @@ from app.config import (
     DEFAULT_POLL_INTERVAL,
     DEFAULT_REQUEST_TIMEOUT,
     DEFAULT_SYNC_INTERVAL,
-    READERS,
     AccessPoint,
     Building,
     Config,
@@ -22,7 +21,6 @@ GOOD_AP = {
     "username": "collector",
     "password": "collector",
     "ifaces": ["wlan0"],
-    "reader": "hostapd",
 }
 
 
@@ -39,15 +37,6 @@ def test_valid_building_parses_and_converts_nested_aps():
     assert len(building.ap) == 1
     assert isinstance(building.ap[0], AccessPoint)
     assert building.ap[0].url == GOOD_AP["url"]
-
-
-def test_reader_defaults_to_hostapd_when_omitted():
-    entry = dict(GOOD_AP)
-    del entry["reader"]
-
-    ap = AccessPoint.from_json(entry)
-
-    assert ap.reader == "hostapd"
 
 
 @pytest.mark.parametrize("field", ["name", "url", "username"])
@@ -70,18 +59,6 @@ def test_non_string_iface_raises():
 
     with pytest.raises(ValueError, match=r"(?i)ifaces"):
         AccessPoint.from_json(entry)
-
-
-def test_unknown_reader_raises():
-    entry = dict(GOOD_AP, reader="snmp")
-
-    with pytest.raises(ValueError, match=r"(?i)reader"):
-        AccessPoint.from_json(entry)
-
-
-def test_every_declared_reader_is_accepted():
-    for reader in READERS:
-        AccessPoint.from_json(dict(GOOD_AP, reader=reader))
 
 
 def test_empty_building_name_raises():

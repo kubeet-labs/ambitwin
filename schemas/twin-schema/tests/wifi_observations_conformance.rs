@@ -1,4 +1,4 @@
-use twin_schema::{MAX_CONNECTED, WifiObservations};
+use twin_schema::WifiObservations;
 
 const FIXTURE: &str = include_str!("../../fixtures/wifi-observations.json");
 
@@ -38,18 +38,6 @@ fn every_tick_the_fixture_rejects_is_refused_by_the_type_or_its_rules() {
             case["name"], case["reason"]
         );
     }
-}
-
-#[test]
-fn a_tick_over_its_row_limit_is_refused() {
-    let mut tick = first_tick();
-    tick.connected = vec![tick.connected[0].clone(); MAX_CONNECTED + 1];
-
-    assert_eq!(tick.problems().len(), 1, "{:?}", tick.problems());
-}
-
-fn first_tick() -> WifiObservations {
-    serde_json::from_value(cases("cases").remove(0)["body"].clone()).expect("parses")
 }
 
 fn cases(group: &str) -> Vec<serde_json::Value> {

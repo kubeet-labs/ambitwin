@@ -18,24 +18,16 @@ pub fn resolves_any_owner(claims: &GatewayClaims) -> bool {
     is_subject_in(claims, OWNER_RESOLVERS)
 }
 
-/// Internal callers that read any building's geometry; the edge never mints a `system:` subject.
-const GEOMETRY_READERS: &[&str] = &["system:ap-simulator"];
-
-pub fn reads_any_geometry(claims: &GatewayClaims) -> bool {
-    is_subject_in(claims, GEOMETRY_READERS)
-}
-
 pub fn is_member_of(claims: &GatewayClaims, domain: &str) -> bool {
     authorize(&claims.payload, "Read", domain)
 }
 
-/// Forbidden unless the caller is a member of one of the building's domains, or reads all geometry.
+/// Forbidden unless the caller is a member of one of the building's domains.
 pub fn require_read(claims: &GatewayClaims, building: &Building) -> Result<(), DomainError> {
-    let allowed = reads_any_geometry(claims)
-        || building
-            .domains
-            .iter()
-            .any(|domain| is_member_of(claims, domain));
+    let allowed = building
+        .domains
+        .iter()
+        .any(|domain| is_member_of(claims, domain));
     allowed.then_some(()).ok_or_else(|| {
         DomainError::Forbidden("Requires membership in one of this building's domains".to_string())
     })
@@ -108,7 +100,7 @@ mod tests {
     }
 
     #[test]
-    fn require_read_needs_one_shared_domain_or_the_simulator() {
+    fn require_read_needs_one_shared_domain() {
         let building = owned_by(&["eng", "ops"]);
         let member = claims_with(vec![("ops", "standard_customer")]);
         assert!(require_read(&member, &building).is_ok());
@@ -121,10 +113,6 @@ mod tests {
             require_read(&platform_admin, &building).is_err(),
             "a platform admin is not a member of every domain"
         );
-
-        let mut simulator = claims_with(vec![]);
-        simulator.payload.sub = Some("system:ap-simulator".to_string());
-        assert!(require_read(&simulator, &building).is_ok());
     }
 
     #[test]

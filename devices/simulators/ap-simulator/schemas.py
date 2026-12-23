@@ -22,7 +22,6 @@ class SimulatedSensor(BaseModel):
 
     sensorId: NonEmpty
     sensorType: NonEmpty
-    roomId: NonEmpty
 
 
 class BuildingStart(BaseModel):

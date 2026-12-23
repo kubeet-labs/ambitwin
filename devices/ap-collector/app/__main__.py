@@ -11,12 +11,11 @@ from app.config import Config
 from app.ingest import IngestError, post_observations
 from app.observations import observations_batch
 from app.routers import SyncError, buildings_from, fetch_routers
-from app.tokens import Tokens
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from app.collector import TickResult
+    from app.collector import Counts
 
 Batches = dict[str, dict[str, Any]]
 
@@ -28,57 +27,31 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="print a summary of each tick instead of posting it to telemetry",
+        help="print each tick instead of posting it to telemetry",
     )
     return parser.parse_args(argv)
 
 
-def _make_batches(config: Config) -> Callable[[dict[str, TickResult]], Batches]:
-    """Each building's tick body, every address swapped for a token.
-
-    One token table per building for the whole run: a phone keeps its token across ticks.
-    """
-    tokens: dict[str, Tokens] = {}
-
-    def batches(results: dict[str, TickResult]) -> Batches:
-        now_ms = int(time.time() * 1000)
-        for gone in set(tokens) - set(results):
-            del tokens[gone]
-        built: Batches = {}
-        for building, (answered, rows) in results.items():
-            table = tokens.setdefault(building, Tokens())
-            built[building] = observations_batch(
-                building, now_ms, sorted(answered), table.observe(rows), config.devices_per_person
-            )
-        return built
-
-    return batches
-
-
-def _summary(batch: dict[str, Any]) -> dict[str, Any]:
-    """What a dry run prints: counts only, so no token stream reaches stdout or a log."""
+def _batches(config: Config, results: dict[str, Counts]) -> Batches:
+    """Each building's tick body."""
+    now_ms = int(time.time() * 1000)
     return {
-        "building": batch["buildingId"],
-        "answered": len(batch["answered"]),
-        "connected": len({row["token"] for row in batch["connected"]}),
+        building: observations_batch(building, now_ms, connected, config.devices_per_person)
+        for building, connected in results.items()
     }
 
 
-def _make_print_tick(
-    batches: Callable[[dict[str, TickResult]], Batches],
-) -> Callable[[dict[str, TickResult]], None]:
-    """Dry-run `on_tick`: summarises the same bodies the real path would post."""
+def _make_print_tick(config: Config) -> Callable[[dict[str, Counts]], None]:
+    """Dry-run `on_tick`: prints the same bodies the real path would post."""
 
-    def on_tick(results: dict[str, TickResult]) -> None:
-        for batch in batches(results).values():
-            print(json.dumps(_summary(batch)))
+    def on_tick(results: dict[str, Counts]) -> None:
+        for batch in _batches(config, results).values():
+            print(json.dumps(batch))
 
     return on_tick
 
 
-def _make_post_tick(
-    config: Config, batches: Callable[[dict[str, TickResult]], Batches]
-) -> Callable[[dict[str, TickResult]], None]:
+def _make_post_tick(config: Config) -> Callable[[dict[str, Counts]], None]:
     """Real-mode `on_tick`: POST each building's tick to telemetry.
 
     A failed POST is dropped, not retried or raised: by the next poll the tick is stale, and an
@@ -86,8 +59,8 @@ def _make_post_tick(
     not skip the buildings after it."""
     url = config.telemetry_service.rstrip("/") + "/observations"
 
-    def on_tick(results: dict[str, TickResult]) -> None:
-        for building, batch in batches(results).items():
+    def on_tick(results: dict[str, Counts]) -> None:
+        for building, batch in _batches(config, results).items():
             secret = config.key_for(building)
             if secret is None:
                 print(f"{building}: no device key, dropping this tick", file=sys.stderr)
@@ -101,14 +74,14 @@ def _make_post_tick(
 
 
 def _refreshing(
-    on_tick: Callable[[dict[str, TickResult]], None],
+    on_tick: Callable[[dict[str, Counts]], None],
     refresh: Callable[[], None],
     every: int,
-) -> Callable[[dict[str, TickResult]], None]:
+) -> Callable[[dict[str, Counts]], None]:
     """`on_tick`, then a router-list refresh after every `every` ticks."""
     ticks = 0
 
-    def wrapped(results: dict[str, TickResult]) -> None:
+    def wrapped(results: dict[str, Counts]) -> None:
         nonlocal ticks
         on_tick(results)
         ticks += 1
@@ -126,8 +99,7 @@ def main(argv: list[str] | None = None) -> int:
     # Even a dry run reads its routers from telemetry: there is no other list.
     config.load_env()
 
-    batches = _make_batches(config)
-    on_tick = _make_print_tick(batches) if args.dry_run else _make_post_tick(config, batches)
+    on_tick = _make_print_tick(config) if args.dry_run else _make_post_tick(config)
     sessions_by_building = build_sessions(config, timeout=config.default_timeout)
 
     def refresh() -> None:

@@ -18,7 +18,7 @@
   "$defs": {
     "sensor": {
       "type": "object",
-      "required": ["sensorId", "sensorType", "roomId"],
+      "required": ["sensorId", "sensorType"],
       "additionalProperties": false,
       "properties": {
         "sensorId": { "type": "string", "minLength": 1 },
@@ -30,9 +30,12 @@
         "roomId": {
           "type": "string",
           "minLength": 1,
-          "description": "Readings are room-keyed, so an outdoor sensor is never sent."
+          "description": "Readings are room-keyed, so an outdoor sensor is never sent. A router only counts, so it carries no room."
         }
-      }
+      },
+      "if": { "properties": { "sensorType": { "const": "router" } } },
+      "then": { "not": { "required": ["roomId"] } },
+      "else": { "required": ["roomId"] }
     }
   }
 }
