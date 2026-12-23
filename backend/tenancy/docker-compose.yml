@@ -21,7 +21,7 @@ services:
       POSTGRES_PASSWORD: ${TENANCY_DB_PASSWORD}
       POSTGRES_DB: tenancy
     volumes:
-      - tenancy-data:/var/lib/postgresql/data
+      - tenancy-data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U tenancy"]
       interval: 3s
