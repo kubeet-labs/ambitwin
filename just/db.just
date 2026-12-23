@@ -22,4 +22,4 @@ clear: runtime
 
 [doc("Clear telemetry database only.")]
 clear-telemetry: runtime
-    docker compose -f compose.runtime.yml exec telemetry-db psql -U telemetry -d telemetrydb -c "truncate readings, thresholds, sensors, building_rooms, buildings cascade;"
+    docker compose -f compose.runtime.yml exec telemetry-db psql -U telemetry -d telemetrydb -c "truncate readings, router_counts, thresholds, sensors, building_rooms, buildings cascade;"
