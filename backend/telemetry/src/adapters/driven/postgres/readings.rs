@@ -61,6 +61,31 @@ impl ReadingStore for PgReadings {
         Ok(())
     }
 
+    async fn insert_router_counts(
+        &self,
+        building_id: &str,
+        ts_ms: i64,
+        counts: &[(&str, u32)],
+    ) -> anyhow::Result<()> {
+        let (routers, connected): (Vec<&str>, Vec<i64>) = counts
+            .iter()
+            .map(|(router, connected)| (*router, i64::from(*connected)))
+            .unzip();
+        sqlx::query(
+            "insert into router_counts (building_id, sensor_id, ts, connected)
+             select $1, sensor_id, $2, connected
+             from unnest($3::text[], $4::bigint[]) as counted(sensor_id, connected)
+             on conflict do nothing",
+        )
+        .bind(building_id)
+        .bind(to_timestamp(ts_ms))
+        .bind(&routers)
+        .bind(&connected)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
     async fn latest(
         &self,
         building_id: &str,

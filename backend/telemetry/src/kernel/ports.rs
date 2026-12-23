@@ -11,6 +11,14 @@ use async_trait::async_trait;
 pub trait ReadingStore: Send + Sync {
     async fn insert(&self, readings: &[Reading]) -> anyhow::Result<()>;
 
+    /// Phones each router reported at one tick, by router id; a repeated tick is stored once.
+    async fn insert_router_counts(
+        &self,
+        building_id: &str,
+        ts_ms: i64,
+        counts: &[(&str, u32)],
+    ) -> anyhow::Result<()>;
+
     async fn latest(
         &self,
         building_id: &str,

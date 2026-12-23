@@ -227,6 +227,7 @@ mod tests {
             sensor_id: id.to_owned(),
             name: id.to_owned(),
             sensor_type: kind.to_owned(),
+            area: None,
             driver: None,
             endpoint: None,
         }

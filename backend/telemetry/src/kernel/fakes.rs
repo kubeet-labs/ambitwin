@@ -80,6 +80,8 @@ pub struct SeriesCall {
 #[derive(Default)]
 pub struct FakeReadings {
     pub inserted: Mutex<Vec<Reading>>,
+    /// (building, router, ts, connected)
+    pub router_counts: Mutex<Vec<(String, String, i64, u32)>>,
     pub rows: Vec<Reading>,
     pub series: Vec<Bucket>,
     pub series_calls: Mutex<Vec<SeriesCall>>,
@@ -96,6 +98,25 @@ impl ReadingStore for FakeReadings {
             .lock()
             .unwrap()
             .extend(readings.iter().cloned());
+        Ok(())
+    }
+
+    async fn insert_router_counts(
+        &self,
+        building_id: &str,
+        ts_ms: i64,
+        counts: &[(&str, u32)],
+    ) -> anyhow::Result<()> {
+        if self.refuse {
+            anyhow::bail!("readings refused");
+        }
+        self.router_counts
+            .lock()
+            .unwrap()
+            .extend(counts.iter().map(|(router, connected)| {
+                let (building, router) = (building_id.to_owned(), (*router).to_owned());
+                (building, router, ts_ms, *connected)
+            }));
         Ok(())
     }
 
@@ -344,6 +365,9 @@ impl SensorStore for FakeSensors {
                 .ok_or_else(|| anyhow::anyhow!("unknown sensor {}", update.sensor_id))?;
             if let Some(name) = &update.name {
                 sensor.name = name.clone();
+            }
+            if let Some(area) = &update.area {
+                sensor.area = Some(area.clone());
             }
             if let Some(room_id) = &update.room_id {
                 sensor.room_id = room_id.clone();

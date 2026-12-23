@@ -74,7 +74,8 @@ changing the scheme breaks both sides at once, by design. The Go services' inter
 
 **A Wi-Fi tick is checked, counted, then dropped.** `POST /telemetry/observations` parses
 `twin_schema::WifiObservations`, refuses unknown fields and anything `problems()` names (`400`,
-nothing stored), then adds the routers' counts up per room into `total_device_count` /
+nothing stored), stores each known router's count in `router_counts` (by sensor id, so a renamed
+`area` keeps its history; kept 14 days), then adds the routers' counts up per room into `total_device_count` /
 `ratio_device_count` through `Ingest` (a router that answered with nobody connected is `0`, one that
 failed is absent and reports nothing). Same signature check as ingest. No phone identity arrives, so
 a phone still listed by the router it left counts twice until that router drops it.
@@ -90,7 +91,7 @@ delete}`, validates every item before writing, returns `422` with per-item `{ref
 message}` and writes nothing if any item is bad, else applies all in one transaction. Ids are server-generated UUIDs;
 `room_id` null = outdoors. Positions live in digital-twin, never here. Actions find the
 device by `(building_id, sensor_id)` — never by room, or an outdoor or moved sensor is
-unreachable.
+unreachable. A router must name the `area` it covers, unique in its building; no other device has one.
 
 **Simulators are told what to simulate at start, and only then.** `PUT /simulation/buildings/{id}`
 reads the building's sensors and sends each simulator in `SIMULATORS` the ones whose kind it

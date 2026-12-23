@@ -94,6 +94,7 @@ impl AppState {
         Self {
             observations: Observations {
                 sensors: sensors.clone(),
+                readings: readings.clone(),
                 ingest: ingest.clone(),
             },
             readings: Readings {
@@ -146,6 +147,7 @@ impl AppState {
                     "sensorId": sensor.sensor_id,
                     "name": sensor.name,
                     "sensorType": sensor.sensor_type,
+                    "area": sensor.area,
                     "actions": actions,
                 })
             })

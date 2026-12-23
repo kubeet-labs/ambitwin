@@ -8,15 +8,18 @@ pub struct Sensor {
     pub sensor_id: String,
     pub name: String,
     pub sensor_type: String,
+    /// What a router covers, unique in its building; `None` for any other device.
+    pub area: Option<String>,
     pub driver: Option<String>,
     pub endpoint: Option<String>,
 }
 
-/// A rename or move; `room_id: Some(None)` moves the sensor outdoors, `None` keeps its room.
+/// A rename, a new area or a move; `room_id: Some(None)` moves the sensor outdoors, `None` keeps its room.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SensorUpdate {
     pub sensor_id: String,
     pub name: Option<String>,
+    pub area: Option<String>,
     pub room_id: Option<Option<String>>,
 }
 

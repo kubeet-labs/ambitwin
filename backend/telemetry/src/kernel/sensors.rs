@@ -68,12 +68,24 @@ impl Sensors {
                 DomainError::NotFound(format!("building {building_id} is not registered."))
             })?
             .rooms;
-        let known: HashSet<String> = self
+        let known: HashMap<String, Sensor> = self
             .store
             .by_building(building_id)
             .await?
             .into_iter()
-            .map(|sensor| sensor.sensor_id)
+            .map(|sensor| (sensor.sensor_id.clone(), sensor))
+            .collect();
+        // An area this batch frees, by a delete or a new label, may be taken by another item.
+        let mut freed: HashSet<&String> = delete_ids.iter().collect();
+        for (item, sensor_id) in updates.iter().zip(&update_ids) {
+            if item.get("area").is_some() {
+                freed.insert(sensor_id);
+            }
+        }
+        let mut areas: HashSet<String> = known
+            .values()
+            .filter(|sensor| !freed.contains(&sensor.sensor_id))
+            .filter_map(|sensor| sensor.area.clone())
             .collect();
 
         let mut errors = Vec::new();
@@ -99,6 +111,12 @@ impl Sensors {
             if sensor_type.is_none() {
                 reject("sensorType", "must be a registered device kind.");
             }
+            let area = optional(item, "area");
+            if let Some(kind) = &sensor_type
+                && let Err(message) = claim_area(kind, area.as_ref(), &mut areas)
+            {
+                reject("area", message);
+            }
             let room_id = room(item, &rooms).unwrap_or_else(|message| {
                 reject("roomId", message);
                 None
@@ -117,6 +135,7 @@ impl Sensors {
                     sensor_id,
                     name,
                     sensor_type,
+                    area,
                     driver: optional(item, "driver"),
                     endpoint: optional(item, "endpoint"),
                 });
@@ -135,6 +154,13 @@ impl Sensors {
                     "must be a non-empty string.",
                 ));
             }
+            let area = optional(item, "area");
+            if item.get("area").is_some()
+                && let Some(sensor) = known.get(&sensor_id)
+                && let Err(message) = claim_area(&sensor.sensor_type, area.as_ref(), &mut areas)
+            {
+                errors.push(item_error(&sensor_id, "area", message));
+            }
             let room_id = item.get("roomId").map(|_| {
                 room(item, &rooms).unwrap_or_else(|message| {
                     errors.push(item_error(&sensor_id, "roomId", message));
@@ -145,6 +171,7 @@ impl Sensors {
                 changes.update.push(SensorUpdate {
                     sensor_id,
                     name: name.flatten(),
+                    area,
                     room_id,
                 });
             }
@@ -174,7 +201,7 @@ impl Sensors {
         Ok(self.store.by_room(building_id, room_id).await?)
     }
 
-    /// Every router in a room, grouped by building; an outdoor one has no zone to count into.
+    /// Every router in a room, grouped by building; an outdoor one has no room to count into.
     pub async fn for_collector(&self) -> Result<Vec<CollectorBuilding>, DomainError> {
         let mut by_building: BTreeMap<String, Vec<Sensor>> = BTreeMap::new();
         for router in self.store.of_type(ROUTER).await? {
@@ -200,12 +227,12 @@ impl Sensors {
 
 /// Whether `sensor_id` is this building's and not already changed by the batch; records why not.
 fn target(
-    known: &HashSet<String>,
+    known: &HashMap<String, Sensor>,
     touched: &mut HashSet<String>,
     sensor_id: &str,
     errors: &mut Vec<ItemError>,
 ) -> bool {
-    let message = if !known.contains(sensor_id) {
+    let message = if !known.contains_key(sensor_id) {
         "must be a sensor of this building."
     } else if !touched.insert(sensor_id.to_owned()) {
         "must appear once per batch."
@@ -214,6 +241,20 @@ fn target(
     };
     errors.push(item_error(sensor_id, "sensorId", message));
     false
+}
+
+/// Reserves the area a sensor of `kind` asks for: a router needs one of its own, others have none.
+fn claim_area(
+    kind: &str,
+    area: Option<&String>,
+    taken: &mut HashSet<String>,
+) -> Result<(), &'static str> {
+    match (kind == ROUTER, area) {
+        (true, None) => Err("must name the area the router covers."),
+        (true, Some(area)) if !taken.insert(area.clone()) => Err("must be unique in the building."),
+        (false, Some(_)) => Err("only a router covers an area."),
+        _ => Ok(()),
+    }
 }
 
 /// `null` or absent means outdoors.
@@ -291,14 +332,23 @@ mod tests {
                 })
                 .to_vec(),
         });
-        let registry = Arc::new(PluginRegistry::new(vec![fake_metric("fake")]).unwrap());
+        let registry = Arc::new(
+            PluginRegistry::new(vec![fake_metric("fake"), fake_metric("counted")]).unwrap(),
+        );
         let devices = Arc::new(
             DeviceCatalog::new(
-                vec![DeviceKind {
-                    key: "fakeDevice",
-                    label: "Fake device",
-                    metrics: &["fake"],
-                }],
+                vec![
+                    DeviceKind {
+                        key: "fakeDevice",
+                        label: "Fake device",
+                        metrics: &["fake"],
+                    },
+                    DeviceKind {
+                        key: ROUTER,
+                        label: "Router",
+                        metrics: &["counted"],
+                    },
+                ],
                 &registry,
             )
             .unwrap(),
@@ -322,6 +372,7 @@ mod tests {
             sensor_id: id.to_owned(),
             name: id.to_owned(),
             sensor_type: kind.to_owned(),
+            area: (kind == ROUTER).then(|| id.to_owned()),
             driver: None,
             endpoint: None,
         }
@@ -582,6 +633,7 @@ mod tests {
             sensor_id: "foreign".to_owned(),
             name: "Foreign".to_owned(),
             sensor_type: "fakeDevice".to_owned(),
+            area: None,
             driver: None,
             endpoint: None,
         });
@@ -671,5 +723,116 @@ mod tests {
         assert_eq!(h.sensors.by_building("b1").await.unwrap().len(), 2);
         assert_eq!(h.sensors.by_room("b1", "r1").await.unwrap().len(), 1);
         assert!(h.sensors.by_building("b2").await.unwrap().is_empty());
+    }
+
+    /// b1 with routers `hall` and `lab`, whose areas are their ids, and one other device.
+    fn with_routers() -> Harness {
+        harness(FakeSensors {
+            registered: std::sync::Mutex::new(vec![
+                device("b1", "hall", ROUTER, Some("r1")),
+                device("b1", "lab", ROUTER, Some("r2")),
+                device("b1", "t1", "fakeDevice", Some("r1")),
+                device("b2", "far", ROUTER, None),
+            ]),
+            ..Default::default()
+        })
+    }
+
+    fn router(reference: &str, area: Value) -> Value {
+        json!({ "ref": reference, "name": reference, "sensorType": ROUTER, "roomId": "r1", "area": area })
+    }
+
+    async fn area_errors(h: &Harness, batch: Value) -> Vec<(String, String)> {
+        rejected(h.sensors.apply("b1", &batch).await.unwrap_err())
+            .into_iter()
+            .map(|error| (error.reference, error.field))
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn a_router_is_stored_with_its_trimmed_area() {
+        let h = plain();
+        h.sensors
+            .apply(
+                "b1",
+                &json!({ "create": [router("d1", json!("  Lobby "))] }),
+            )
+            .await
+            .unwrap();
+        assert_eq!(stored(&h)[0].area.as_deref(), Some("Lobby"));
+    }
+
+    #[tokio::test]
+    async fn a_router_without_an_area_and_another_device_with_one_are_rejected() {
+        let h = with_routers();
+        let mut thermometer = create("d3", json!("r1"));
+        thermometer["area"] = json!("Lobby");
+        let batch = json!({
+            "create": [router("d1", json!(null)), router("d2", json!(" ")), thermometer],
+            "update": [
+                { "sensorId": "hall", "area": null },
+                { "sensorId": "t1", "area": "Lobby" },
+            ],
+        });
+
+        let errors = area_errors(&h, batch).await;
+
+        let refs: Vec<_> = errors
+            .iter()
+            .map(|(reference, _)| reference.as_str())
+            .collect();
+        assert_eq!(refs, ["d1", "d2", "d3", "hall", "t1"]);
+        assert!(errors.iter().all(|(_, field)| field == "area"));
+    }
+
+    #[tokio::test]
+    async fn an_area_is_unique_in_its_building_only() {
+        let h = with_routers();
+        let batch = json!({
+            "create": [router("d1", json!("hall")), router("d2", json!("Yard")), router("d3", json!("Yard"))],
+        });
+        assert_eq!(
+            area_errors(&h, batch).await,
+            [
+                ("d1".to_owned(), "area".to_owned()),
+                ("d3".to_owned(), "area".to_owned())
+            ]
+        );
+
+        let elsewhere = json!({ "create": [router("d1", json!("far"))] });
+        assert!(h.sensors.apply("b1", &elsewhere).await.is_ok());
+    }
+
+    #[tokio::test]
+    async fn one_batch_can_swap_two_areas_or_reuse_a_deleted_one() {
+        let h = with_routers();
+        let swap = json!({ "update": [
+            { "sensorId": "hall", "area": "lab" },
+            { "sensorId": "lab", "area": "hall" },
+        ]});
+        h.sensors.apply("b1", &swap).await.unwrap();
+
+        let replace = json!({ "create": [router("d1", json!("lab"))], "delete": ["hall"] });
+        h.sensors.apply("b1", &replace).await.unwrap();
+
+        let mut areas: Vec<_> = stored(&h)
+            .into_iter()
+            .filter(|sensor| sensor.building_id == "b1")
+            .filter_map(|sensor| sensor.area)
+            .collect();
+        areas.sort();
+        assert_eq!(areas, ["hall", "lab"]);
+    }
+
+    #[tokio::test]
+    async fn a_rename_keeps_the_area() {
+        let h = with_routers();
+        let rename = json!({ "update": [{ "sensorId": "hall", "name": "New name" }] });
+        h.sensors.apply("b1", &rename).await.unwrap();
+        let hall = stored(&h)
+            .into_iter()
+            .find(|s| s.sensor_id == "hall")
+            .unwrap();
+        assert_eq!(hall.area.as_deref(), Some("hall"));
     }
 }

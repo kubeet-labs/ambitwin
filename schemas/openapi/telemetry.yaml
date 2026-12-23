@@ -113,6 +113,7 @@ components:
               ref: { type: string, description: "Client-side key, echoed back with the new id.", example: "d1" }
               name: { type: string, example: "Router hall B" }
               sensorType: { type: string, description: "A device kind from `GET /devices`, never a metric.", example: "router" }
+              area: { type: string, description: "What the router covers. Required for a `router`, unique in the building; refused for any other device.", example: "Ground floor lobby" }
               roomId: { type: string, nullable: true, description: "A room of this building, or null/absent for outside every room.", example: null }
               driver: { type: string, example: "tp-simulator" }
               endpoint: { type: string, example: "http://device.local" }
@@ -124,6 +125,7 @@ components:
             properties:
               sensorId: { type: string, example: "5c1e0b7a-9f2d-4c1e-8a61-3b7e0d2f9c44" }
               name: { type: string, description: "Absent keeps the current name." }
+              area: { type: string, description: "Routers only. Absent keeps the current area; two routers can swap areas in one batch." }
               roomId: { type: string, nullable: true, description: "Absent keeps the room; null moves the sensor outside every room." }
         delete:
           type: array
@@ -168,6 +170,7 @@ components:
         sensorId: { type: string, description: "Server-generated UUID." }
         name: { type: string }
         sensorType: { type: string, description: "The device kind, e.g. `router`." }
+        area: { type: string, nullable: true, description: "What a router covers, unique in the building. null for any other device." }
         actions:
           type: array
           items: { type: string }

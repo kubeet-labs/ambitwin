@@ -46,7 +46,13 @@ def routers() -> tuple[str, dict[str, str]]:
             headers=STAFF,
             json={
                 "create": [
-                    {"ref": room, "name": f"AP {room}", "sensorType": "router", "roomId": room}
+                    {
+                        "ref": room,
+                        "name": f"AP {room}",
+                        "sensorType": "router",
+                        "roomId": room,
+                        "area": room,
+                    }
                     for room in rooms
                 ]
             },

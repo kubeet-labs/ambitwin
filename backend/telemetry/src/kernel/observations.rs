@@ -1,5 +1,5 @@
 use crate::kernel::ingest::{Ingest, MAX_BATCH_READINGS};
-use crate::kernel::ports::SensorStore;
+use crate::kernel::ports::{ReadingStore, SensorStore};
 use crate::kernel::sensors::ROUTER;
 use crate::types::error::DomainError;
 use crate::types::sensor::Sensor;
@@ -11,9 +11,10 @@ use twin_schema::WifiObservations;
 pub const TOTAL_DEVICE_COUNT: &str = "total_device_count";
 const RATIO_DEVICE_COUNT: &str = "ratio_device_count";
 
-/// Checks a building's Wi-Fi tick and adds its routers' counts up per room.
+/// Checks a building's Wi-Fi tick, keeps each router's count and adds them up per room.
 pub struct Observations {
     pub sensors: Arc<dyn SensorStore>,
+    pub readings: Arc<dyn ReadingStore>,
     pub ingest: Arc<Ingest>,
 }
 
@@ -26,12 +27,30 @@ impl Observations {
             return Err(DomainError::Validation(problems.join(" ")));
         }
         let sensors = self.sensors.by_building(&tick.building_id).await?;
+        let counted = router_counts(&tick, &sensors);
+        if !counted.is_empty() {
+            self.readings
+                .insert_router_counts(&tick.building_id, tick.tick as i64, &counted)
+                .await?;
+        }
         // a big building has more rooms than one batch may carry
         for batch in room_readings(&tick, &sensors).chunks(MAX_BATCH_READINGS) {
             self.ingest.accept(&tick.building_id, batch).await?;
         }
         Ok(())
     }
+}
+
+/// The tick's counts of this building's own routers; an id it does not know is dropped.
+fn router_counts<'a>(tick: &WifiObservations, sensors: &'a [Sensor]) -> Vec<(&'a str, u32)> {
+    sensors
+        .iter()
+        .filter(|sensor| sensor.sensor_type == ROUTER)
+        .filter_map(|sensor| {
+            let connected = tick.connected.get(&sensor.sensor_id)?;
+            Some((sensor.sensor_id.as_str(), *connected))
+        })
+        .collect()
 }
 
 /// Phones per router room, as readings. A phone still listed by the router it left counts twice.
@@ -89,6 +108,7 @@ mod tests {
         let ingest = fake_ingest(&[TOTAL_DEVICE_COUNT, RATIO_DEVICE_COUNT], readings.clone());
         let observations = Observations {
             sensors: Arc::new(sensors) as Arc<dyn SensorStore>,
+            readings: readings.clone(),
             ingest: Arc::new(ingest),
         };
         Harness {
@@ -111,6 +131,7 @@ mod tests {
                 sensor_id: (*id).to_owned(),
                 name: (*id).to_owned(),
                 sensor_type: (*kind).to_owned(),
+                area: (*kind == ROUTER).then(|| (*id).to_owned()),
                 driver: None,
                 endpoint: None,
             })
@@ -206,6 +227,31 @@ mod tests {
             .unwrap();
 
         assert_eq!(stored(&h), vec![total("hall", 7.0), total("lobby", 3.0)]);
+    }
+
+    #[tokio::test]
+    async fn each_known_router_keeps_its_own_count_even_when_two_share_a_room() {
+        let h = harness(&[
+            ("r1", ROUTER, Some("lobby")),
+            ("r2", ROUTER, Some("lobby")),
+            ("out", ROUTER, None),
+            ("t1", "thermometer", Some("lobby")),
+        ]);
+
+        let body = tick(
+            &[("r1", 3), ("r2", 0), ("out", 5), ("t1", 1), ("nowhere", 1)],
+            None,
+        );
+        h.observations.accept(&body).await.unwrap();
+
+        let row = |router: &str, connected| {
+            let (building, router) = ("b1".to_owned(), router.to_owned());
+            (building, router, 1_761_300_000_000, connected)
+        };
+        assert_eq!(
+            *h.readings.router_counts.lock().unwrap(),
+            vec![row("r1", 3), row("r2", 0), row("out", 5)]
+        );
     }
 
     #[tokio::test]

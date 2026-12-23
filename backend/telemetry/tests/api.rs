@@ -478,10 +478,10 @@ async fn a_collector_reads_every_indoor_router_with_its_address_and_no_login() {
             SENSORS_B1,
             Some(&staff()),
             json!({ "create": [
-                { "ref": "hall", "name": "Hall AP", "sensorType": "router", "roomId": "r1",
+                { "ref": "hall", "name": "Hall AP", "sensorType": "router", "area": "Hall", "roomId": "r1",
                   "driver": "openwrt-hostapd", "endpoint": "http://10.0.4.12/ubus" },
-                { "ref": "lab", "name": "Lab AP", "sensorType": "router", "roomId": "r2" },
-                { "ref": "yard", "name": "Yard AP", "sensorType": "router", "roomId": null },
+                { "ref": "lab", "name": "Lab AP", "sensorType": "router", "area": "Lab", "roomId": "r2" },
+                { "ref": "yard", "name": "Yard AP", "sensorType": "router", "area": "Yard", "roomId": null },
                 { "ref": "t", "name": "Thermostat", "sensorType": "temperature", "roomId": "r1" },
             ]}),
         )
@@ -632,7 +632,7 @@ async fn a_building_key_reads_only_its_own_routers() {
             "POST",
             &format!("/sensors/buildings/{building}"),
             Some(&staff()),
-            json!({ "create": [{ "ref": "ap", "name": "AP", "sensorType": "router", "roomId": room }] }),
+            json!({ "create": [{ "ref": "ap", "name": "AP", "sensorType": "router", "area": "AP", "roomId": room }] }),
         )
         .await;
     }
@@ -739,13 +739,14 @@ async fn a_router_is_registered_as_one_device() {
             "POST",
             SENSORS_B1,
             Some(&staff()),
-            json!({ "create": [{ "ref": "d1", "name": "Hall AP", "sensorType": "router", "roomId": "r1" }] }),
+            json!({ "create": [{ "ref": "d1", "name": "Hall AP", "sensorType": "router", "area": "Hall", "roomId": "r1" }] }),
         )
         .await;
     assert_eq!(status, StatusCode::OK);
 
     let (_, list) = app.get(SENSORS_B1, Some(&customer())).await;
     assert_eq!(list["data"][0]["sensorType"], "router");
+    assert_eq!(list["data"][0]["area"], "Hall");
 }
 
 #[tokio::test]
@@ -1161,8 +1162,8 @@ async fn a_wifi_tick_stores_each_routers_count_in_its_room() {
             SENSORS_B1,
             Some(&staff()),
             json!({ "create": [
-                { "ref": "hall", "name": "Hall AP", "sensorType": "router", "roomId": "r1" },
-                { "ref": "lab", "name": "Lab AP", "sensorType": "router", "roomId": "r2" },
+                { "ref": "hall", "name": "Hall AP", "sensorType": "router", "area": "Hall", "roomId": "r1" },
+                { "ref": "lab", "name": "Lab AP", "sensorType": "router", "area": "Lab", "roomId": "r2" },
             ]}),
         )
         .await;
@@ -1441,7 +1442,7 @@ async fn starting_sends_each_simulator_only_the_room_sensors_it_simulates() {
             json!({ "create": [
                 { "ref": "t", "name": "Lab thermostat", "sensorType": "temperature", "roomId": "r1" },
                 { "ref": "a", "name": "Aula AQ", "sensorType": "air_quality", "roomId": "r2" },
-                { "ref": "rt", "name": "Hall AP", "sensorType": "router", "roomId": "r1" },
+                { "ref": "rt", "name": "Hall AP", "sensorType": "router", "area": "Hall", "roomId": "r1" },
                 { "ref": "o", "name": "Roof thermometer", "sensorType": "temperature", "roomId": null },
             ]}),
         )
