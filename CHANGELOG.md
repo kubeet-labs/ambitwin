@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1-alpha](https://github.com/kubeet-labs/ambitwin-backend/compare/v0.4.0-alpha...v0.4.1-alpha) (2026-12-23)
+
+
+### Bug Fixes
+
+* start the stack and register users on a clean clone ([#672](https://github.com/kubeet-labs/ambitwin-backend/issues/672)) ([daa34ea](https://github.com/kubeet-labs/ambitwin-backend/commit/daa34ea113cfad7beb3afdb5fe3e32cedab29ab1))
+
 ## [0.4.0-alpha](https://github.com/kubeet-labs/ambitwin-backend/compare/v0.3.5-alpha...v0.4.0-alpha) (2026-12-23)
 
 
