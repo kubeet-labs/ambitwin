@@ -21,7 +21,7 @@ constraints = [
 
 [[package]]
 name = "agent"
-version = "0.6.0"
+version = "0.6.1-alpha"
 source = { virtual = "." }
 dependencies = [
     { name = "alembic" },
