@@ -18,8 +18,9 @@ From the repository root:
 ```bash
 just stack dev                     # start the full stack (chat + chat-db + agent)
 just stack logs chat       # follow chat logs
-curl http://localhost/chat/health
 ```
+
+Through the gateway every route needs a session, `/chat/health` included: without one it answers `401`.
 
 ## Commands
 
