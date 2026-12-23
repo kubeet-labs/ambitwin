@@ -28,7 +28,6 @@ def test_contains_every_registered_sensor_metric(metrics_catalog: dict):
         "humidity",
         "total_device_count",
         "ratio_device_count",
-        "estimated_occupancy",
     } <= keys
 
 

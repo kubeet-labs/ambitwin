@@ -88,21 +88,6 @@ class Layout:
             ],
         )
 
-    @property
-    def footprint(self) -> tuple[float, float, float, float]:
-        """The building's plan as (min_x, min_z, max_x, max_z)."""
-        bounds = [room.bounds for room in self.rooms.values()]
-        return (
-            min(b[0] for b in bounds),
-            min(b[1] for b in bounds),
-            max(b[2] for b in bounds),
-            max(b[3] for b in bounds),
-        )
-
-    @property
-    def ground(self) -> float:
-        return self._floors[0] if self._floors else 0.0
-
     def floor_of(self, y: float) -> int:
         return max(0, bisect.bisect_right(self._floors, y + 0.01) - 1)
 

@@ -6,7 +6,6 @@ FROM chef AS planner
 COPY schemas/claims-schema /app/schemas/claims-schema
 COPY schemas/telemetry-schema /app/schemas/telemetry-schema
 COPY schemas/notification-schema /app/schemas/notification-schema
-COPY schemas/twin-schema /app/schemas/twin-schema
 COPY backend/socket .
 RUN cargo chef prepare --recipe-path recipe.json
 
@@ -16,7 +15,6 @@ COPY --from=planner /app/backend/socket/recipe.json recipe.json
 COPY schemas/claims-schema /app/schemas/claims-schema
 COPY schemas/telemetry-schema /app/schemas/telemetry-schema
 COPY schemas/notification-schema /app/schemas/notification-schema
-COPY schemas/twin-schema /app/schemas/twin-schema
 RUN --mount=type=cache,target=/sccache,sharing=shared \
     RUSTC_WRAPPER=sccache SCCACHE_DIR=/sccache CARGO_INCREMENTAL=0 \
     cargo chef cook --recipe-path recipe.json
@@ -35,7 +33,6 @@ COPY --from=planner /app/backend/socket/recipe.json recipe.json
 COPY schemas/claims-schema /app/schemas/claims-schema
 COPY schemas/telemetry-schema /app/schemas/telemetry-schema
 COPY schemas/notification-schema /app/schemas/notification-schema
-COPY schemas/twin-schema /app/schemas/twin-schema
 RUN cargo chef cook --release --target "$(uname -m)-unknown-linux-musl" --recipe-path recipe.json
 COPY backend/socket .
 # static musl binary: distroless/static ships no libc

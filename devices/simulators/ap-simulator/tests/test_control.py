@@ -1,15 +1,11 @@
-import asyncio
 import json
-import time
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 import api
-from building import BuildingWorld
-from config import SimConfig
-from geometry import Layout, Point, Room
+from geometry import Point, Room
 from twin import TwinError
 
 _FIXTURE = json.loads(
@@ -24,7 +20,6 @@ ROOMS = [
     Room("room-lab-2", Point(5.0, 1.5, 5.0), 10.0, 3.0, 10.0),
     Room("room-aula-magna", Point(15.0, 1.5, 5.0), 10.0, 3.0, 10.0),
 ]
-NOON = time.mktime((2026, 9, 23, 12, 0, 0, 0, 0, -1))
 
 
 @pytest.fixture
@@ -63,18 +58,6 @@ def _login(client: TestClient, ap_id: str) -> int:
 
 def _token(client: TestClient, ap_id: str) -> str:
     return _call(client, ap_id, _LOGIN)[1]["result"][1]["ubus_rpc_session"]
-
-
-def _lively_world() -> BuildingWorld:
-    layout = Layout.of(ROOMS, [(s["sensorId"], s["roomId"]) for s in ROUTERS["sensors"]], None)
-    config = SimConfig(
-        scan_slot_s=1.0,
-        scan_interval_on_s=1.0,
-        screen_on_dwelling=1.0,
-        screen_on_walking=1.0,
-        passersby_per_hour=0,
-    )
-    return BuildingWorld(BUILDING, layout, config)
 
 
 def test_start_runs_the_building_and_serves_one_ap_per_router(client):
@@ -138,50 +121,8 @@ def test_a_killed_router_is_unreachable_until_revived(client):
     assert _login(client, ROUTER) == 200
 
 
-def test_subscribing_needs_a_live_session_and_an_object_the_router_has(client):
-    client.post("/control/start", json=ROUTERS)
-    path = f"/{ROUTER}/ubus/subscribe/hostapd.wlan0"
-    assert client.get(path).status_code == 403
-    assert client.get(path, headers={"Authorization": "Bearer nope"}).status_code == 403
-    bearer = {"Authorization": f"Bearer {_token(client, ROUTER)}"}
-    assert client.get(f"/{ROUTER}/ubus/subscribe/hostapd.wlan9", headers=bearer).status_code == 404
-
-
 def test_ground_truth_is_served_per_building(client):
     client.post("/control/start", json=ROUTERS)
     truth = client.get("/debug/ground-truth", params={"buildingId": BUILDING}).json()
-    assert {"phones", "bursts"} <= set(truth)
+    assert set(truth) == {"phones"}
     assert client.get("/debug/ground-truth", params={"buildingId": "ghost"}).status_code == 404
-
-
-def test_the_probe_stream_writes_hostapds_events_as_server_sent_events():
-    world = _lively_world()
-    clock = [NOON]
-
-    async def sleep(_seconds: float) -> None:
-        clock[0] += 2.0
-
-    async def take(n: int) -> list[str]:
-        stream = api.probe_stream(world, ROUTER, now=lambda: clock[0], sleep=sleep)
-        return [await anext(stream) for _ in range(n)]
-
-    chunks = asyncio.run(take(20))
-    assert all(chunk.endswith("\n\n") for chunk in chunks)
-    probes = [chunk for chunk in chunks if chunk.startswith("event: probe\n")]
-    assert probes
-    data = json.loads(probes[0].split("data: ", 1)[1])
-    assert set(data) == {"address", "ifname", "target", "signal", "freq"}
-
-
-def test_the_probe_stream_ends_when_its_router_goes_down():
-    world = _lively_world()
-    world.kill(ROUTER)
-
-    async def no_sleep(_seconds: float) -> None:
-        return None
-
-    async def drain() -> list[str]:
-        stream = api.probe_stream(world, ROUTER, now=lambda: NOON, sleep=no_sleep)
-        return [chunk async for chunk in stream]
-
-    assert asyncio.run(drain()) == []

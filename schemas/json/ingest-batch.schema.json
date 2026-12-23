@@ -32,8 +32,7 @@
             "indoor_aqi",
             "humidity",
             "total_device_count",
-            "ratio_device_count",
-            "estimated_occupancy"
+            "ratio_device_count"
           ]
         },
         "roomId": { "type": "string", "minLength": 1 },
@@ -48,8 +47,7 @@
                 "enum": [
                   "people_count",
                   "total_device_count",
-                  "ratio_device_count",
-                  "estimated_occupancy"
+                  "ratio_device_count"
                 ]
               }
             }

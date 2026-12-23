@@ -1,11 +1,10 @@
-"""What an OpenWrt router puts on the wire: ubus JSON-RPC envelopes, station tables, event streams.
+"""What an OpenWrt router puts on the wire: ubus JSON-RPC envelopes and station tables.
 
-Shapes follow hostapd's `ubus.c` and uhttpd's subscription stream, not the collector's parser.
+Shapes follow hostapd's `ubus.c`, not the collector's parser.
 """
 
 from __future__ import annotations
 
-import json
 from collections.abc import Iterable
 from typing import Any
 
@@ -48,11 +47,6 @@ def iwinfo_assoclist(stations: Iterable[Station]) -> dict:
             for s in stations
         ]
     }
-
-
-def sse(event: str, data: dict) -> str:
-    """One notification as uhttpd streams a `/ubus/subscribe/<object>` connection."""
-    return f"event: {event}\ndata: {json.dumps(data, separators=(',', ':'))}\n\n"
 
 
 def _hostapd_client(s: Station) -> dict:

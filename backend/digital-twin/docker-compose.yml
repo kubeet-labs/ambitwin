@@ -13,13 +13,10 @@ services:
       - TELEMETRY_URL=http://telemetry:3000
       - DASHBOARD_URL=http://dashboard:3000
       - KAFKA_BROKERS=kafka:9092
-      - REDIS_URL=redis://redis:6379
     depends_on:
       twin-db:
         condition: service_started
       kafka:
-        condition: service_healthy
-      redis:
         condition: service_healthy
 
   twin-db:

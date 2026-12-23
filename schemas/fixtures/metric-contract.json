@@ -116,16 +116,6 @@
       "source": "telemetry",
       "actions": [],
       "limit": {}
-    },
-    {
-      "kind": "estimated_occupancy",
-      "aggregation": "sum",
-      "label": "Estimated Occupancy",
-      "interface": "IEstimatedOccupancy",
-      "unit": "devices",
-      "source": "telemetry",
-      "actions": [],
-      "limit": {}
     }
   ]
 }

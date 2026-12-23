@@ -2,11 +2,11 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ambitwin.kubeet.dev/schemas/wifi-observations.schema.json",
   "title": "WifiObservations",
-  "description": "One building tick from ap-collector: routers that answered, phones connected to each, probe bursts. Built by ap-collector in Python, checked, counted per room and republished unchanged by telemetry, parsed by digital-twin in Rust. Limits keep the body under telemetry's 1 MiB.",
+  "description": "One building tick from ap-collector: routers that answered, phones connected to each. Built by ap-collector in Python, checked and counted per router room by telemetry in Rust. The limit keeps the body under telemetry's 1 MiB.",
   "type": "object",
-  "required": ["buildingId", "tick", "answered", "connected", "bursts"],
+  "required": ["buildingId", "tick", "answered", "connected"],
   "additionalProperties": false,
-  "$comment": "No MAC and no coordinates anywhere: tokens are minted on site, positions are digital-twin's.",
+  "$comment": "No MAC and no coordinates anywhere: tokens are minted on site, a phone has no position.",
   "properties": {
     "buildingId": { "type": "string", "minLength": 1 },
     "tick": { "$ref": "#/$defs/millis" },
@@ -19,11 +19,6 @@
       "type": "array",
       "maxItems": 2000,
       "items": { "$ref": "#/$defs/connected" }
-    },
-    "bursts": {
-      "type": "array",
-      "maxItems": 2000,
-      "items": { "$ref": "#/$defs/burst" }
     },
     "devicesPerPerson": { "type": "number", "exclusiveMinimum": 0 }
   },
@@ -40,22 +35,6 @@
         "token": { "$ref": "#/$defs/token" },
         "router": { "$ref": "#/$defs/router" },
         "signal": { "$ref": "#/$defs/signal" }
-      }
-    },
-    "burst": {
-      "type": "object",
-      "required": ["token", "started", "heard"],
-      "additionalProperties": false,
-      "properties": {
-        "token": { "$ref": "#/$defs/token" },
-        "started": { "$ref": "#/$defs/millis" },
-        "heard": {
-          "type": "object",
-          "minProperties": 1,
-          "maxProperties": 6,
-          "propertyNames": { "minLength": 1 },
-          "additionalProperties": { "$ref": "#/$defs/signal" }
-        }
       }
     }
   }

@@ -19,8 +19,7 @@ fn the_fixture_parses_into_the_catalog_every_service_serves() {
             "indoor_aqi",
             "humidity",
             "total_device_count",
-            "ratio_device_count",
-            "estimated_occupancy"
+            "ratio_device_count"
         ]
     );
 }
@@ -126,7 +125,7 @@ fn the_fixtures_metrics_alone_decode_as_the_bare_array_variant() {
         serde_json::from_value(raw["metrics"].clone()).expect("a bare array is a valid answer");
 
     match decoded {
-        MetricsDiscoveryResponse::Metrics(metrics) => assert_eq!(metrics.len(), 8),
+        MetricsDiscoveryResponse::Metrics(metrics) => assert_eq!(metrics.len(), 7),
         MetricsDiscoveryResponse::ServiceContract(_) => {
             panic!("a bare array must not decode as the service variant")
         }

@@ -6,7 +6,6 @@ use crate::core::subscription::SubscriptionOutcome;
 
 pub const CHANNEL_TELEMETRY: &str = "telemetry";
 pub const CHANNEL_NOTIFICATIONS: &str = "notifications";
-pub const CHANNEL_DEVICES: &str = "devices";
 
 static REGISTRY: LazyLock<Registry> = LazyLock::new(Registry::new);
 
@@ -21,13 +20,6 @@ pub static NOTIFICATIONS_RELAYED_TOTAL: LazyLock<IntCounter> = LazyLock::new(|| 
     register(IntCounter::new(
         "notifications_relayed_total",
         "Notification messages relayed to domain rooms",
-    ))
-});
-
-pub static DEVICES_RELAYED_TOTAL: LazyLock<IntCounter> = LazyLock::new(|| {
-    register(IntCounter::new(
-        "devices_relayed_total",
-        "Device lists relayed to building rooms",
     ))
 });
 
@@ -97,12 +89,11 @@ where
 pub fn init() {
     LazyLock::force(&TELEMETRY_RELAYED_TOTAL);
     LazyLock::force(&NOTIFICATIONS_RELAYED_TOTAL);
-    LazyLock::force(&DEVICES_RELAYED_TOTAL);
     LazyLock::force(&CONNECTIONS_REJECTED_TOTAL);
     LazyLock::force(&CONNECTED_CLIENTS);
     LazyLock::force(&SOCKETS_EXPIRED_TOTAL);
 
-    for channel in [CHANNEL_TELEMETRY, CHANNEL_NOTIFICATIONS, CHANNEL_DEVICES] {
+    for channel in [CHANNEL_TELEMETRY, CHANNEL_NOTIFICATIONS] {
         RELAY_PAYLOAD_BYTES_TOTAL.with_label_values(&[channel]);
         RELAY_MESSAGES_SKIPPED_TOTAL.with_label_values(&[channel]);
     }
@@ -146,9 +137,6 @@ mod tests {
             r#"relay_payload_bytes_total{channel="notifications"} 0"#,
             r#"relay_messages_skipped_total{channel="telemetry"} 0"#,
             r#"relay_messages_skipped_total{channel="notifications"} 0"#,
-            "devices_relayed_total 0",
-            r#"relay_payload_bytes_total{channel="devices"} 0"#,
-            r#"relay_messages_skipped_total{channel="devices"} 0"#,
         ] {
             assert!(text.contains(series), "missing series: {series}");
         }

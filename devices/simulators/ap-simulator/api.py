@@ -5,14 +5,12 @@
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import os
 import time
-from collections.abc import AsyncIterator, Awaitable, Callable
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse
 
 from building import IFACE, ROUTER, BuildingWorld, simulate
 from config import SimConfig
@@ -26,7 +24,6 @@ from ubus import (
     error_envelope,
     hostapd_clients,
     iwinfo_assoclist,
-    sse,
 )
 
 logger = logging.getLogger(__name__)
@@ -90,45 +87,6 @@ async def ubus_rpc(ap_id: str, request: Request) -> JSONResponse:
     return JSONResponse(error_envelope(request_id, f"no such object/method on {ap_id}"))
 
 
-@app.get("/{ap_id}/ubus/subscribe/{obj}")
-async def subscribe(ap_id: str, obj: str, request: Request) -> StreamingResponse:
-    """uhttpd's subscription: a bearer session, the `:subscribe` grant, then hostapd's events."""
-    world = _ap_world(ap_id)
-    if world.is_down(ap_id):
-        raise HTTPException(status_code=503, detail="AP unreachable (simulated)")
-    scheme, _, token = request.headers.get("authorization", "").partition(" ")
-    if scheme.lower() != "bearer" or not world.check_session(ap_id, token):
-        raise HTTPException(status_code=403, detail="Access denied")
-    if obj != HOSTAPD:
-        raise HTTPException(status_code=404, detail=f"no object '{obj}' on {ap_id}")
-
-    def alive() -> bool:
-        return buildings.get(world.building_id) is world
-
-    return StreamingResponse(
-        probe_stream(world, ap_id, alive=alive), media_type="text/event-stream"
-    )
-
-
-async def probe_stream(
-    world: BuildingWorld,
-    ap_id: str,
-    *,
-    now: Callable[[], float] = time.time,
-    sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
-    alive: Callable[[], bool] = lambda: True,
-    interval_s: float = 0.5,
-) -> AsyncIterator[str]:
-    """One router's hostapd notifications as server-sent events; ends when the router goes away."""
-    last = now()
-    while alive() and not world.is_down(ap_id):
-        await sleep(interval_s)
-        current = now()
-        for event in world.events(ap_id, last, current):
-            yield sse(event.kind, event.payload)
-        last = current
-
-
 @app.post("/control/start")
 def start(body: BuildingStart) -> dict:
     """Replaces what the building simulates; no router means stop simulating it."""
@@ -183,7 +141,7 @@ def revive(ap_id: str) -> dict:
 
 @app.get("/debug/ground-truth")
 def ground_truth(buildingId: str) -> dict:
-    """Where every phone really is and who sent each recent burst: what an estimator is scored on."""
+    """Where every phone really is and which router serves it: what a count is scored on."""
     world = buildings.get(buildingId)
     if world is None:
         raise HTTPException(status_code=404, detail=f"building '{buildingId}' is not simulated")

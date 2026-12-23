@@ -37,21 +37,3 @@ pub fn ratio_device_count() -> Metric {
         actions: &[],
     }
 }
-
-pub fn estimated_occupancy() -> Metric {
-    Metric {
-        descriptor: MetricDescriptor {
-            key: "estimated_occupancy",
-            label: "Estimated Occupancy",
-            interface_name: "IEstimatedOccupancy",
-            unit: Some("devices"),
-            value_kind: FieldKind::NonNegativeInt,
-            limit: LimitSpec {
-                min: None,
-                max: None,
-            },
-            aggregation: Aggregation::Sum,
-        },
-        actions: &[],
-    }
-}

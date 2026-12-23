@@ -42,7 +42,3 @@ def test_a_placed_router_sits_where_placed_else_at_its_room_centre():
     assert layout.routers["r1"].position == Point(1, 2.8, 1)
     assert layout.routers["r2"].position == Point(15, 1.5, 5)
     assert "r3" not in layout.routers
-
-
-def test_the_footprint_spans_every_room():
-    assert Layout(CORRIDOR, []).footprint == (0.0, 0.0, 22.0, 10.0)

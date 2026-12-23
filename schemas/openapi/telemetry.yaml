@@ -58,7 +58,7 @@ components:
       description: The metric discriminant; must match a registered module.
       schema:
         type: string
-        enum: [temperature, people_count, co2, indoor_aqi, humidity, total_device_count, ratio_device_count, estimated_occupancy]
+        enum: [temperature, people_count, co2, indoor_aqi, humidity, total_device_count, ratio_device_count]
     BuildingId:
       in: path
       name: buildingId
@@ -87,7 +87,7 @@ components:
       properties:
         type:
           type: string
-          enum: [temperature, people_count, co2, indoor_aqi, humidity, total_device_count, ratio_device_count, estimated_occupancy]
+          enum: [temperature, people_count, co2, indoor_aqi, humidity, total_device_count, ratio_device_count]
         roomId: { type: string, example: "room-03" }
         timestamp: { type: integer, description: "Unix timestamp in milliseconds", example: 1718000000000 }
         value:
@@ -350,18 +350,17 @@ paths:
 
   /observations:
     post:
-      summary: Publish one building's Wi-Fi tick
+      summary: Count the phones in one building's Wi-Fi tick
       description: >
-        What an ap-collector saw in one poll: the routers that answered, the
-        phones connected to each, and the probe bursts several routers heard.
+        What an ap-collector saw in one poll: the routers that answered and the
+        phones connected to each.
         Random tokens stand in for device addresses; there are no coordinates.
 
         Every rule of `schemas/json/wifi-observations.schema.json` is checked.
         The connected phones are then counted per router room and stored as
         `total_device_count` (and `ratio_device_count` when `devicesPerPerson` is
-        sent), one phone once, in its loudest router's room. Then the received bytes are published unchanged to the Kafka topic
-        `wifi-observations`, keyed by buildingId, for digital-twin to place the
-        dots. Unknown fields are refused, so nothing rides along unchecked.
+        sent), one phone once, in its loudest router's room. The tick itself is not
+        kept. Unknown fields are refused, so nothing rides along unchecked.
         Signed and ungated at the edge exactly like `/ingest`.
       tags: [Ingestion]
       security:
@@ -373,7 +372,7 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [buildingId, tick, answered, connected, bursts]
+              required: [buildingId, tick, answered, connected]
               properties:
                 buildingId: { type: string, example: "bldg-3f2b4c5d" }
                 tick: { type: integer, description: Unix milliseconds }
@@ -392,28 +391,13 @@ paths:
                       token: { type: string, pattern: "^[0-9a-f]{16}$" }
                       router: { type: string, format: uuid }
                       signal: { type: integer, minimum: -127, maximum: 0 }
-                bursts:
-                  type: array
-                  maxItems: 2000
-                  items:
-                    type: object
-                    additionalProperties: false
-                    required: [token, started, heard]
-                    properties:
-                      token: { type: string, pattern: "^[0-9a-f]{16}$" }
-                      started: { type: integer, description: Unix milliseconds }
-                      heard:
-                        type: object
-                        minProperties: 1
-                        maxProperties: 6
-                        additionalProperties: { type: integer, minimum: -127, maximum: 0 }
                 devicesPerPerson:
                   type: number
                   exclusiveMinimum: 0
                   description: Site phones-per-person factor; absent means no ratio_device_count
       responses:
         "202":
-          description: The tick was counted and published
+          description: The tick was counted
           content:
             application/json:
               schema:
@@ -421,13 +405,13 @@ paths:
                 properties:
                   accepted: { type: boolean, example: true }
         "400":
-          description: The tick breaks a rule of the contract; nothing was published
+          description: The tick breaks a rule of the contract; nothing was stored
         "401":
           description: Unsigned, or signed with a key other than the building's
         "413":
           description: The body is over 1 MiB
         "500":
-          description: The counts could not be stored or Kafka refused the tick; the collector drops it
+          description: The counts could not be stored; the collector drops the tick
 
   /ingest:
     post:
@@ -1039,7 +1023,7 @@ paths:
       summary: Device kinds a sensor may be registered as
       description: >
         A sensor is a physical device, and one device may report several metrics: a
-        router reports `total_device_count`, `ratio_device_count` and `estimated_occupancy`, and an air quality station reports `co2`, `indoor_aqi` and `humidity`. Every metric in
+        router reports `total_device_count` and `ratio_device_count`, and an air quality station reports `co2`, `indoor_aqi` and `humidity`. Every metric in
         `/contracts` belongs to exactly one kind here. Kept apart from `/contracts`,
         whose shape dashboard parses too; only the sensor editor reads this.
       tags: [Discovery]
@@ -1062,7 +1046,7 @@ paths:
                         metrics:
                           type: array
                           items: { type: string }
-                          example: ["total_device_count", "ratio_device_count", "estimated_occupancy"]
+                          example: ["total_device_count", "ratio_device_count"]
 
   /contracts:
     get:

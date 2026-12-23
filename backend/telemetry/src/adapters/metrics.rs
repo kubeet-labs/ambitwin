@@ -116,14 +116,6 @@ static REGISTRATION_TOTAL: LazyLock<IntCounterVec> = LazyLock::new(|| {
     )
 });
 
-static OCCUPANCY_TOTAL: LazyLock<IntCounterVec> = LazyLock::new(|| {
-    counter(
-        "telemetry_occupancy_ticks_total",
-        "Room counts from digital-twin read from Kafka, by outcome",
-        &["outcome"],
-    )
-});
-
 static REGISTRATION_DURATION: LazyLock<Histogram> = LazyLock::new(|| {
     registered(Histogram::with_opts(
         HistogramOpts::new(
@@ -192,10 +184,6 @@ pub fn record_telemetry_published(outcome: &str) {
 pub fn record_registration(outcome: &str, duration: Duration) {
     REGISTRATION_TOTAL.with_label_values(&[outcome]).inc();
     REGISTRATION_DURATION.observe(duration.as_secs_f64());
-}
-
-pub fn record_occupancy(outcome: &str) {
-    OCCUPANCY_TOTAL.with_label_values(&[outcome]).inc();
 }
 
 pub fn record_query(query: &str, duration: Duration) {

@@ -1,8 +1,7 @@
 use crate::kernel::ingest::Ingest;
 use crate::kernel::ports::{
     ActionDispatch, Alerts, BuildingDirectory, BuildingStore, Clock, DeviceKeyStore, DispatchError,
-    Fanout, ObservationEvents, ReadingStore, RegistrationEvents, SensorStore, SimulatorControl,
-    ThresholdStore,
+    Fanout, ReadingStore, RegistrationEvents, SensorStore, SimulatorControl, ThresholdStore,
 };
 use crate::kernel::registry::PluginRegistry;
 use crate::types::building::RegisteredBuilding;
@@ -502,26 +501,6 @@ impl RegistrationEvents for FakeEvents {
             .lock()
             .unwrap()
             .push((building_id.to_owned(), outcome));
-        Ok(())
-    }
-}
-
-#[derive(Default)]
-pub struct FakeObservationEvents {
-    pub published: Mutex<Vec<(String, Vec<u8>)>>,
-    pub refuse: bool,
-}
-
-#[async_trait]
-impl ObservationEvents for FakeObservationEvents {
-    async fn publish_observations(&self, building_id: &str, body: &[u8]) -> anyhow::Result<()> {
-        if self.refuse {
-            anyhow::bail!("broker unavailable");
-        }
-        self.published
-            .lock()
-            .unwrap()
-            .push((building_id.to_owned(), body.to_vec()));
         Ok(())
     }
 }

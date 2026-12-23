@@ -1,9 +1,8 @@
 use crate::adapters::metrics;
 use crate::adapters::topics::{
     ALERTS_TOPIC, BUILDING_REGISTRATION_COMPLETED_TOPIC, BUILDING_REGISTRATION_REQUESTED_TOPIC,
-    WIFI_OBSERVATIONS_TOPIC,
 };
-use crate::kernel::ports::{Alerts, ObservationEvents, RegistrationEvents};
+use crate::kernel::ports::{Alerts, RegistrationEvents};
 use crate::types::event::AlertPayload;
 use async_trait::async_trait;
 use rdkafka::ClientConfig;
@@ -14,8 +13,6 @@ use std::time::Duration;
 use twin_schema::RegistrationCompleted;
 
 const PRODUCE_TIMEOUT: Duration = Duration::from_secs(5);
-// A tick is stale within seconds and pseudonymous, so the broker keeps it ten minutes.
-const OBSERVATIONS_RETENTION_MS: &str = "600000";
 
 pub struct KafkaEvents {
     producer: FutureProducer,
@@ -70,8 +67,6 @@ pub async fn ensure_topics(brokers: &str) {
             TopicReplication::Fixed(1),
         ),
         NewTopic::new(ALERTS_TOPIC, 1, TopicReplication::Fixed(1)),
-        NewTopic::new(WIFI_OBSERVATIONS_TOPIC, 1, TopicReplication::Fixed(1))
-            .set("retention.ms", OBSERVATIONS_RETENTION_MS),
     ];
 
     if let Err(error) = admin.create_topics(&topics, &AdminOptions::new()).await {
@@ -97,13 +92,6 @@ impl RegistrationEvents for KafkaEvents {
             payload.as_bytes(),
         )
         .await
-    }
-}
-
-#[async_trait]
-impl ObservationEvents for KafkaEvents {
-    async fn publish_observations(&self, building_id: &str, body: &[u8]) -> anyhow::Result<()> {
-        self.send(WIFI_OBSERVATIONS_TOPIC, building_id, body).await
     }
 }
 
