@@ -10,7 +10,7 @@ use crate::types::plugin::{
     ActionSpec, Aggregation, FieldKind, FieldSpec, LimitSpec, MAX, Metric, MetricDescriptor,
 };
 use crate::types::query::Bucket;
-use crate::types::reading::{BuildingTotal, Reading};
+use crate::types::reading::{ConnectedTotal, Reading};
 use crate::types::sensor::{Command, Sensor, SensorChanges};
 use crate::types::simulation::SimulatedSensor;
 use crate::types::threshold::{self, Bounds, RoomTemperatureLimit, TemperatureLimits};
@@ -161,27 +161,23 @@ impl ReadingStore for FakeReadings {
         Ok(newest)
     }
 
-    async fn building_total(
-        &self,
-        building_id: &str,
-        metric: &str,
-    ) -> anyhow::Result<Option<BuildingTotal>> {
+    async fn connected_total(&self, building_id: &str) -> anyhow::Result<Option<ConnectedTotal>> {
         if self.refuse {
             anyhow::bail!("readings refused");
         }
-        let rows: Vec<&Reading> = self
-            .rows
-            .iter()
-            .filter(|r| r.building_id == building_id && r.metric == metric)
-            .collect();
-        let Some(ts_ms) = rows.iter().map(|r| r.ts_ms).max() else {
-            return Ok(None);
+        let counts = self.router_counts.lock().unwrap();
+        let ours = || {
+            counts
+                .iter()
+                .filter(|(building, ..)| building == building_id)
         };
-        let mut rooms: Vec<&Reading> = rows.into_iter().filter(|r| r.ts_ms == ts_ms).collect();
-        rooms.sort_by(|a, b| a.room_id.cmp(&b.room_id));
-        rooms.dedup_by(|a, b| a.room_id == b.room_id);
-        let value = rooms.iter().map(|r| r.value).sum();
-        Ok(Some(BuildingTotal { ts_ms, value }))
+        Ok(ours().map(|(_, _, ts_ms, _)| *ts_ms).max().map(|newest| {
+            let at_newest = ours().filter(|(_, _, ts_ms, _)| *ts_ms == newest);
+            ConnectedTotal {
+                ts_ms: newest,
+                connected: at_newest.map(|(.., connected)| i64::from(*connected)).sum(),
+            }
+        }))
     }
 
     async fn series(

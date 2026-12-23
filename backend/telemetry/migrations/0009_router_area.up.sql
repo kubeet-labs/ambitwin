@@ -33,7 +33,7 @@ create table router_counts (
   sensor_id   text not null,
   ts          timestamptz not null,
   connected   bigint not null,
-  primary key (building_id, sensor_id, ts)
+  primary key (building_id, ts, sensor_id)
 );
 select create_hypertable('router_counts', by_range('ts'));
 select add_retention_policy('router_counts', interval '14 days');

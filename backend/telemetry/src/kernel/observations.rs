@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 use twin_schema::WifiObservations;
 
-pub const TOTAL_DEVICE_COUNT: &str = "total_device_count";
+const TOTAL_DEVICE_COUNT: &str = "total_device_count";
 const RATIO_DEVICE_COUNT: &str = "ratio_device_count";
 
 /// Checks a building's Wi-Fi tick, keeps each router's count and adds them up per room.

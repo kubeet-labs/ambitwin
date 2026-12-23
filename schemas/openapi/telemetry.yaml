@@ -303,9 +303,9 @@ paths:
     get:
       summary: Routers an on-site collector polls
       description: >
-        Every router sensor placed in a room, grouped by building: what an
-        ap-collector polls and which room each one counts into. Outdoor routers
-        and buildings with no router are left out.
+        Every router sensor, grouped by building: what an ap-collector polls and
+        which room each one counts into. `roomId` is absent for a router outside
+        every room. Buildings with no router are left out.
 
         Addresses only, never logins: `endpoint` is the router's ubus URL on the
         site network, and the credentials to use it stay in the collector's own
@@ -342,7 +342,7 @@ paths:
                           minItems: 1
                           items:
                             type: object
-                            required: [sensorId, roomId]
+                            required: [sensorId]
                             properties:
                               sensorId: { type: string, format: uuid }
                               roomId: { type: string, example: "room-lab-2" }
@@ -730,12 +730,11 @@ paths:
     get:
       summary: Every device connected in a building
       description: >
-        The sum of the building's rooms' `total_device_count` at its newest report.
-        A router counts the devices it hears wherever they stand, so this
-        building figure is the one that means what it says. A room whose last
-        report is older than the newest is left out (its router was removed or
-        moved), and each room counts once, so a report delivered twice does not
-        double the total.
+        The sum over all the building's routers, in a room or not, at its newest
+        tick. A router counts the devices it serves wherever they stand, so this
+        building figure is the one that means what it says. A router missing from
+        that tick is left out (it failed or was removed), and each router counts
+        once, so a tick delivered twice does not double the total.
       tags: [Reads]
       security:
         - gatewayClaims: []
@@ -746,7 +745,7 @@ paths:
           schema: { type: string }
       responses:
         "200":
-          description: The building's connected devices at its newest report
+          description: The building's connected devices at its newest tick
           content:
             application/json:
               schema:
@@ -757,7 +756,7 @@ paths:
                   totalDeviceCount: { type: integer, minimum: 0, example: 47 }
                   timestamp:
                     type: integer
-                    description: Epoch milliseconds of the newest report summed
+                    description: Epoch milliseconds of the newest tick summed
                     example: 1757251200000
         "403":
           description: The caller may not read this building

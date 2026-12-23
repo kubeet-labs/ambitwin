@@ -5,7 +5,7 @@ use support::{empty_db, fresh_db, seed_building};
 use telemetry::adapters::driven::postgres::{PgBuildings, PgReadings, PgSensors, PgThresholds};
 use telemetry::kernel::ports::{BuildingStore, ReadingStore, SensorStore, ThresholdStore};
 use telemetry::types::building::{RegisteredBuilding, Room};
-use telemetry::types::reading::{BuildingTotal, Reading};
+use telemetry::types::reading::{ConnectedTotal, Reading};
 use telemetry::types::sensor::{Sensor, SensorChanges, SensorUpdate};
 
 const HOUR_MS: i64 = 3_600_000;
@@ -74,44 +74,30 @@ async fn latest_per_room_returns_the_newest_row_for_each_room_and_nothing_else()
     assert_eq!(rows[1].room_id, "r2");
 }
 
-fn devices(building: &str, room: &str, ts_ms: i64, count: u32) -> Reading {
-    Reading {
-        building_id: building.to_owned(),
-        ..reading("total_device_count", room, ts_ms, f64::from(count))
-    }
-}
-
 #[tokio::test]
-async fn a_building_total_sums_each_room_once_at_the_newest_report() {
-    let pool = fresh_db("buildingtotal").await;
-    let readings = PgReadings::new(pool);
+async fn a_connected_total_sums_each_router_once_at_the_newest_tick() {
+    let readings = PgReadings::new(fresh_db("connectedtotal").await);
     let (before, newest) = (BASE_MS, BASE_MS + 5000);
-    readings
-        .insert(&[
-            devices("b1", "r1", before, 5),
-            devices("b1", "gone", before, 9),
-            devices("b1", "r1", newest, 3),
-            devices("b1", "r2", newest, 4),
-            devices("b1", "r2", newest, 4),
-            devices("b2", "r9", newest + 1000, 7),
-        ])
-        .await
-        .unwrap();
+    for (building, ts_ms, counts) in [
+        ("b1", before, vec![("hall", 5), ("gone", 9)]),
+        ("b1", newest, vec![("hall", 3), ("yard", 4)]),
+        ("b1", newest, vec![("hall", 3), ("yard", 4)]),
+        ("b2", newest + 1000, vec![("far", 7)]),
+    ] {
+        readings
+            .insert_router_counts(building, ts_ms, &counts)
+            .await
+            .unwrap();
+    }
 
-    let total = readings
-        .building_total("b1", "total_device_count")
-        .await
-        .unwrap();
-    let never = readings
-        .building_total("b3", "total_device_count")
-        .await
-        .unwrap();
+    let total = readings.connected_total("b1").await.unwrap();
+    let never = readings.connected_total("b3").await.unwrap();
 
     assert_eq!(
         total,
-        Some(BuildingTotal {
+        Some(ConnectedTotal {
             ts_ms: newest,
-            value: 7.0
+            connected: 7
         })
     );
     assert_eq!(never, None);

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ambitwin.kubeet.dev/schemas/connected-devices.schema.json",
   "title": "ConnectedDevices",
-  "description": "A building's connected devices at its newest report: the sum of its rooms' totalDeviceCount at that timestamp. Built by telemetry in Rust, read by the frontend.",
+  "description": "A building's connected devices at its newest tick: the sum over all its routers, in a room or not. Built by telemetry in Rust, read by the frontend.",
   "type": "object",
   "required": [
     "buildingId",
@@ -22,7 +22,7 @@
     "timestamp": {
       "type": "integer",
       "minimum": 0,
-      "description": "Epoch milliseconds of the newest report the sum is taken at."
+      "description": "Epoch milliseconds of the newest tick the sum is taken at."
     }
   }
 }

@@ -1,7 +1,6 @@
 use crate::adapters::ingest_auth::CollectorQuery;
 use crate::adapters::metrics;
 use crate::kernel::authz;
-use crate::kernel::observations::TOTAL_DEVICE_COUNT;
 use crate::kernel::readings::DashboardQuery;
 use crate::state::AppState;
 use crate::types::error::DomainError;
@@ -340,8 +339,12 @@ pub async fn collector(
 
 // Absent, not null, when unset: the collector fills a missing endpoint from its own template.
 fn collector_router(router: &Sensor) -> Value {
-    let mut entry = json!({ "sensorId": router.sensor_id, "roomId": router.room_id });
-    for (key, value) in [("driver", &router.driver), ("endpoint", &router.endpoint)] {
+    let mut entry = json!({ "sensorId": router.sensor_id });
+    for (key, value) in [
+        ("roomId", &router.room_id),
+        ("driver", &router.driver),
+        ("endpoint", &router.endpoint),
+    ] {
         if let Some(value) = value {
             entry[key] = json!(value);
         }
@@ -349,7 +352,7 @@ fn collector_router(router: &Sensor) -> Value {
     entry
 }
 
-/// Every device connected in the building at its newest report, summed over its rooms.
+/// Every device connected in the building at its newest tick, summed over its routers.
 pub async fn connected_devices(
     State(state): State<Arc<AppState>>,
     Path(building_id): Path<String>,
@@ -358,15 +361,12 @@ pub async fn connected_devices(
     read(&state, &claims, &building_id).await?;
     let total = timed(
         "connected_devices",
-        state
-            .readings
-            .building_total(TOTAL_DEVICE_COUNT, &building_id),
+        state.readings.connected_total(&building_id),
     )
     .await?;
     Ok(Json(json!({
         "buildingId": building_id,
-        // Each room's count is a validated non-negative integer, so their sum is one too.
-        "totalDeviceCount": total.value.round() as u64,
+        "totalDeviceCount": total.connected,
         "timestamp": total.ts_ms,
     })))
 }

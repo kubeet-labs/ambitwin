@@ -41,8 +41,7 @@
     "router": {
       "type": "object",
       "required": [
-        "sensorId",
-        "roomId"
+        "sensorId"
       ],
       "additionalProperties": false,
       "$comment": "No credentials: router logins stay in the collector's local config.",

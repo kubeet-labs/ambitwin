@@ -83,10 +83,8 @@ def parse_answer(answer: Any) -> dict[str, Any]:
         for router in routers:
             if not isinstance(router, dict) or not set(router) <= _ROUTER_KEYS:
                 raise ValueError(f"a router may carry only {sorted(_ROUTER_KEYS)}")
-            if not all(_text(router.get(key)) for key in ("sensorId", "roomId")):
-                raise ValueError("a router's sensorId and roomId must be non-empty strings")
-            if not all(_text(router[key]) for key in ("driver", "endpoint") if key in router):
-                raise ValueError("a router's driver and endpoint, when sent, must be non-empty")
+            if "sensorId" not in router or not all(_text(value) for value in router.values()):
+                raise ValueError("a router needs a sensorId, and every field must be non-empty")
     return answer
 
 

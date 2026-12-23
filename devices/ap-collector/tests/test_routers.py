@@ -52,7 +52,8 @@ def test_each_reachable_router_becomes_an_ap_of_its_building():
 
 def test_a_router_without_an_endpoint_is_skipped_unless_the_site_has_a_template():
     answer = _answer("two buildings, one router without driver or endpoint")
-    assert [len(b.ap) for b in buildings_from(answer, SITE)] == [1, 1]
+    # The first building's third router sits in no room; it is polled like any other.
+    assert [len(b.ap) for b in buildings_from(answer, SITE)] == [2, 1]
 
     templated = Site(SITE.login, endpoint_template="http://ap-simulator:3000/{sensorId}/ubus")
     aula = buildings_from(answer, templated)[0]

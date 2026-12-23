@@ -201,16 +201,14 @@ impl Sensors {
         Ok(self.store.by_room(building_id, room_id).await?)
     }
 
-    /// Every router in a room, grouped by building; an outdoor one has no room to count into.
+    /// Every router, grouped by building.
     pub async fn for_collector(&self) -> Result<Vec<CollectorBuilding>, DomainError> {
         let mut by_building: BTreeMap<String, Vec<Sensor>> = BTreeMap::new();
         for router in self.store.of_type(ROUTER).await? {
-            if router.room_id.is_some() {
-                by_building
-                    .entry(router.building_id.clone())
-                    .or_default()
-                    .push(router);
-            }
+            by_building
+                .entry(router.building_id.clone())
+                .or_default()
+                .push(router);
         }
         Ok(by_building
             .into_iter()
@@ -379,7 +377,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_collector_sees_every_indoor_router_grouped_by_building() {
+    async fn a_collector_sees_every_router_grouped_by_building() {
         let h = harness(FakeSensors {
             registered: std::sync::Mutex::new(vec![
                 device("b2", "r9", "router", Some("hall")),
@@ -400,7 +398,10 @@ mod tests {
                 (b.building_id.as_str(), routers)
             })
             .collect();
-        assert_eq!(ids, vec![("b1", vec!["r1", "r2"]), ("b2", vec!["r9"])]);
+        assert_eq!(
+            ids,
+            vec![("b1", vec!["r1", "r2", "roof"]), ("b2", vec!["r9"])]
+        );
     }
 
     fn stored(h: &Harness) -> Vec<Sensor> {
