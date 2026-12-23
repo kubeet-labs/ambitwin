@@ -1003,7 +1003,7 @@ async fn the_contract_advertises_metrics_and_their_actions() {
     assert_eq!(body["service"], "telemetry");
 
     let metrics = body["metrics"].as_array().unwrap();
-    assert_eq!(metrics.len(), 8);
+    assert_eq!(metrics.len(), 7);
     let temperature = metrics
         .iter()
         .find(|metric| metric["kind"] == "temperature")
