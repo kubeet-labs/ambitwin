@@ -1,15 +1,15 @@
 {
-  ".": "0.3.5-alpha",
+  ".": "0.4.0-alpha",
   "backend/chat": "0.6.1-alpha",
   "backend/notification": "0.6.1-alpha",
-  "backend/socket": "0.6.1-alpha",
+  "backend/socket": "0.7.0-alpha",
   "backend/agent": "0.6.1-alpha",
   "backend/claims-gateway": "0.6.1-alpha",
   "backend/provisioner": "0.6.1-alpha",
   "backend/registry": "0.6.1-alpha",
   "backend/tenancy": "0.6.1-alpha",
-  "backend/digital-twin": "0.9.1-alpha",
+  "backend/digital-twin": "0.10.0-alpha",
   "backend/dashboard": "0.6.1-alpha",
-  "backend/telemetry": "0.6.1-alpha",
-  "schemas": "0.3.1-alpha"
+  "backend/telemetry": "0.7.0-alpha",
+  "schemas": "0.4.0-alpha"
 }

@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.10.0-alpha](https://github.com/kubeet-labs/ambitwin-backend/compare/digital-twin-v0.9.1-alpha...digital-twin-v0.10.0-alpha) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* **telemetry:** count Wi-Fi phones per router and area ([#669](https://github.com/kubeet-labs/ambitwin-backend/issues/669))
+* remove per-phone Wi-Fi tracking ([#668](https://github.com/kubeet-labs/ambitwin-backend/issues/668))
+
+### Features
+
+* **telemetry:** count Wi-Fi phones per router and area ([#669](https://github.com/kubeet-labs/ambitwin-backend/issues/669)) ([6cf240e](https://github.com/kubeet-labs/ambitwin-backend/commit/6cf240e9cf21e2519ef2fd356a831bb20ef4c4c6))
+
+
+### Code Refactoring
+
+* remove per-phone Wi-Fi tracking ([#668](https://github.com/kubeet-labs/ambitwin-backend/issues/668)) ([b48e031](https://github.com/kubeet-labs/ambitwin-backend/commit/b48e031ec04a90df27c519bc321cb574d5294ad3))
+
 ## [0.9.1-alpha](https://github.com/kubeet-labs/ambitwin-backend/compare/digital-twin-v0.9.0-alpha...digital-twin-v0.9.1-alpha) (2026-12-22)
 
 
