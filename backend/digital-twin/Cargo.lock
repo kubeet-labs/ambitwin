@@ -899,7 +899,7 @@ dependencies = [
 
 [[package]]
 name = "digital-twin"
-version = "0.9.1-alpha"
+version = "0.10.0-alpha"
 dependencies = [
  "anyhow",
  "async-trait",

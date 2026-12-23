@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.7.0-alpha](https://github.com/kubeet-labs/ambitwin-backend/compare/socket-v0.6.1-alpha...socket-v0.7.0-alpha) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* remove per-phone Wi-Fi tracking ([#668](https://github.com/kubeet-labs/ambitwin-backend/issues/668))
+
+### Code Refactoring
+
+* remove per-phone Wi-Fi tracking ([#668](https://github.com/kubeet-labs/ambitwin-backend/issues/668)) ([b48e031](https://github.com/kubeet-labs/ambitwin-backend/commit/b48e031ec04a90df27c519bc321cb574d5294ad3))
+
 ## [0.6.1-alpha](https://github.com/kubeet-labs/ambitwin-backend/compare/socket-v0.6.0-alpha...socket-v0.6.1-alpha) (2026-12-22)
 
 
