@@ -21,7 +21,7 @@ services:
       POSTGRES_PASSWORD: ${REGISTRY_DB_PASSWORD}
       POSTGRES_DB: registry
     volumes:
-      - registry-data:/var/lib/postgresql/data
+      - registry-data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U registry"]
       interval: 3s
